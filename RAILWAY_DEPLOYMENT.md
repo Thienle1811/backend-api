@@ -47,7 +47,7 @@ You can use either format:
     "builder": "NIXPACKS"
   },
   "deploy": {
-    "startCommand": "uv run fastapi run app/main.py --host 0.0.0.0 --port $PORT"
+    "startCommand": "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
   }
 }
 ```
@@ -58,18 +58,19 @@ You can use either format:
 builder = "NIXPACKS"
 
 [deploy]
-startCommand = "uv run fastapi run app/main.py --host 0.0.0.0 --port $PORT"
+startCommand = "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
 ```
 
 ### **Configuration Details**
 
 - **Builder**: NIXPACKS (automatic Python detection)
-- **Build Command**: Automatic (Railway handles uv installation)
-- **Start Command**: FastAPI server with proper host/port
+- **Dependencies**: `requirements.txt` (traditional pip approach)
+- **Python Version**: `runtime.txt` specifies Python 3.12.7
+- **Start Command**: Uvicorn server with proper host/port
 - **Health Check**: `/api/v1/utils/health-check/` (optional)
 - **Services**: PostgreSQL database (optional)
 
-**Note**: Using NIXPACKS builder avoids cache mount format issues.
+**Note**: Using `requirements.txt` avoids Python 3.13 compatibility issues with httptools.
 
 ### **Environment Variables**
 
