@@ -1,0 +1,74 @@
+# Railway ignore file
+# Exclude files that shouldn't be deployed
+
+# Development files
+.env
+.env.local
+.env.development
+.env.test
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+README.md
+README_APP_FEATURES.md
+README_DATABASE_DESIGN.md
+RAILWAY_DEPLOYMENT.md
+SETUP_LOCAL.md
+MODELS_IMPLEMENTATION.md
+
+# Scripts
+scripts/
+*.sh
+*.bat
+
+# Tests
+tests/
+test_*.py
+*_test.py
+
+# Local setup files
+setup_local.py
+start_local.bat
+railway-start.sh
+
+# Docker files (use Railway's buildpack)
+Dockerfile
+Dockerfile.railway
+docker-compose.yml
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/

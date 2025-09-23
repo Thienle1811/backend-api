@@ -40,10 +40,12 @@ railway up --environment production
 The `railway.toml` file configures:
 
 - **Builder**: RAILPACK (automatic Python detection)
-- **Build Command**: `uv sync --frozen` (install dependencies)
+- **Build Command**: Automatic (Railway handles uv installation)
 - **Start Command**: FastAPI server with proper host/port
 - **Health Check**: `/api/v1/utils/health-check/`
-- **Services**: PostgreSQL database + Redis (optional)
+- **Services**: PostgreSQL database
+
+**Note**: Removed explicit `buildCommand` to avoid cache mount format issues.
 
 ### **Environment Variables**
 
@@ -155,6 +157,18 @@ railway logs --build
 # - Check Python version compatibility
 # - Verify uv.lock is up to date
 ```
+
+#### **1.1. Cache Mount Format Error**
+If you see: `Cache mounts MUST be in the format --mount=type=cache,id=<cache-id>`
+
+**Solution**: Remove explicit `buildCommand` from `railway.toml`:
+```toml
+[build]
+builder = "RAILPACK"
+# Remove this line: buildCommand = "uv sync --frozen"
+```
+
+Railway's RAILPACK builder automatically handles uv installation and dependency management.
 
 #### **2. Database Connection Issues**
 ```bash
