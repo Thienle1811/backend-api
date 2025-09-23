@@ -35,17 +35,41 @@ railway up --environment production
 
 ## ⚙️ **Configuration Details**
 
-### **Railway.toml Structure**
+### **Railway Configuration Files**
 
-The `railway.toml` file configures:
+You can use either format:
 
-- **Builder**: RAILPACK (automatic Python detection)
+#### **Option 1: railway.json (Recommended)**
+```json
+{
+  "$schema": "https://railway.app/railway.schema.json",
+  "build": {
+    "builder": "NIXPACKS"
+  },
+  "deploy": {
+    "startCommand": "uv run fastapi run app/main.py --host 0.0.0.0 --port $PORT"
+  }
+}
+```
+
+#### **Option 2: railway.toml**
+```toml
+[build]
+builder = "NIXPACKS"
+
+[deploy]
+startCommand = "uv run fastapi run app/main.py --host 0.0.0.0 --port $PORT"
+```
+
+### **Configuration Details**
+
+- **Builder**: NIXPACKS (automatic Python detection)
 - **Build Command**: Automatic (Railway handles uv installation)
 - **Start Command**: FastAPI server with proper host/port
-- **Health Check**: `/api/v1/utils/health-check/`
-- **Services**: PostgreSQL database
+- **Health Check**: `/api/v1/utils/health-check/` (optional)
+- **Services**: PostgreSQL database (optional)
 
-**Note**: Removed explicit `buildCommand` to avoid cache mount format issues.
+**Note**: Using NIXPACKS builder avoids cache mount format issues.
 
 ### **Environment Variables**
 
