@@ -1,0 +1,58 @@
+# railway.toml
+# Railway configuration for Apartment Management API
+
+[build]
+builder = "RAILPACK"
+buildCommand = "uv sync --frozen"
+
+[deploy]
+startCommand = "uv run fastapi run app/main.py --host 0.0.0.0 --port $PORT"
+healthcheckPath = "/api/v1/utils/health-check/"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+
+[environments.production]
+variables = { ENVIRONMENT = "production" }
+
+[environments.staging]
+variables = { ENVIRONMENT = "staging" }
+
+# Service configuration
+[service]
+name = "apartment-management-api"
+description = "Apartment Management Backend API with FastAPI"
+
+# Database service (PostgreSQL)
+[[services]]
+name = "postgres"
+type = "postgresql"
+plan = "starter"
+
+# Environment variables
+[env]
+# Project Configuration
+PROJECT_NAME = "Apartment Management API"
+ENVIRONMENT = "production"
+SECRET_KEY = { from = "RAILWAY_SECRET_KEY" }
+FRONTEND_HOST = { from = "RAILWAY_FRONTEND_HOST" }
+
+# Database Configuration
+POSTGRES_SERVER = { from = "DATABASE_URL" }
+POSTGRES_PORT = "5432"
+POSTGRES_USER = { from = "DATABASE_USER" }
+POSTGRES_PASSWORD = { from = "DATABASE_PASSWORD" }
+POSTGRES_DB = { from = "DATABASE_NAME" }
+
+# First Superuser (Admin Account)
+FIRST_SUPERUSER = { from = "RAILWAY_FIRST_SUPERUSER" }
+FIRST_SUPERUSER_PASSWORD = { from = "RAILWAY_FIRST_SUPERUSER_PASSWORD" }
+
+# Sentry (optional)
+SENTRY_DSN = { from = "RAILWAY_SENTRY_DSN" }
+
+# CORS settings
+CORS_ORIGINS = { from = "RAILWAY_CORS_ORIGINS" }
+
+# Logging
+LOG_LEVEL = "INFO"

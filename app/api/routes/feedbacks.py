@@ -290,7 +290,7 @@ def get_feedback_dashboard_stats(
     Get feedback statistics for dashboard.
     Admin only.
     """
-    from sqlmodel import select, func
+    from sqlmodel import func, select
 
     # Get total feedbacks
     total_feedbacks = session.exec(select(func.count()).select_from(Feedback)).one()

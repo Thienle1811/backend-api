@@ -242,7 +242,7 @@ def read_notices_resident(
         )
 
     # Get notices targeted to user's household
-    from sqlmodel import select, func
+    from sqlmodel import func, select
 
     # Get notice IDs targeted to user's household
     target_notice_ids = session.exec(
@@ -371,7 +371,7 @@ def get_notice_statistics(
     Get notice delivery and read statistics.
     Admin only.
     """
-    from sqlmodel import select, func
+    from sqlmodel import func, select
 
     # Verify notice exists
     notice = crud.get_notice(session=session, notice_id=notice_id)
