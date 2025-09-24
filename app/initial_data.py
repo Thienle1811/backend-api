@@ -8,6 +8,8 @@ import logging
 from pathlib import Path
 
 # Add the project root to Python path
+# When running from /app, the script is at /app/app/initial_data.py
+# So we need to go up one level to get to the project root
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
@@ -70,36 +72,44 @@ def create_sample_households(session: Session) -> list[Household]:
     
     sample_households = [
         {
-            "household_code": "A-101",
-            "building": "Building A",
-            "unit_number": "101",
+            "code": "A-101",
+            "building": "A",
+            "unit": "01",
             "floor": 1,
+            "head_name": "John Doe",
+            "phone": "123-456-7890",
             "status": HouseholdStatus.ACTIVE,
-            "description": "2-bedroom apartment"
+            "note": "2-bedroom apartment"
         },
         {
-            "household_code": "A-102",
-            "building": "Building A", 
-            "unit_number": "102",
+            "code": "A-102",
+            "building": "A", 
+            "unit": "02",
             "floor": 1,
+            "head_name": "Jane Smith",
+            "phone": "098-765-4321",
             "status": HouseholdStatus.ACTIVE,
-            "description": "2-bedroom apartment"
+            "note": "2-bedroom apartment"
         },
         {
-            "household_code": "B-201",
-            "building": "Building B",
-            "unit_number": "201", 
+            "code": "B-201",
+            "building": "B",
+            "unit": "01", 
             "floor": 2,
+            "head_name": "Vacant",
+            "phone": "",
             "status": HouseholdStatus.VACANT,
-            "description": "3-bedroom apartment"
+            "note": "3-bedroom apartment"
         },
         {
-            "household_code": "B-202",
-            "building": "Building B",
-            "unit_number": "202",
+            "code": "B-202",
+            "building": "B",
+            "unit": "02",
             "floor": 2,
+            "head_name": "Alice Johnson",
+            "phone": "111-222-3333",
             "status": HouseholdStatus.ACTIVE,
-            "description": "3-bedroom apartment"
+            "note": "3-bedroom apartment"
         }
     ]
     
@@ -107,11 +117,11 @@ def create_sample_households(session: Session) -> list[Household]:
     
     for household_data in sample_households:
         # Check if household already exists
-        statement = select(Household).where(Household.household_code == household_data["household_code"])
+        statement = select(Household).where(Household.code == household_data["code"])
         existing_household = session.exec(statement).first()
         
         if existing_household:
-            logger.info(f"✅ Household {household_data['household_code']} already exists")
+            logger.info(f"✅ Household {household_data['code']} already exists")
             created_households.append(existing_household)
             continue
         
@@ -121,7 +131,7 @@ def create_sample_households(session: Session) -> list[Household]:
         session.commit()
         session.refresh(db_household)
         
-        logger.info(f"✅ Household created: {db_household.household_code}")
+        logger.info(f"✅ Household created: {db_household.code}")
         created_households.append(db_household)
     
     return created_households
