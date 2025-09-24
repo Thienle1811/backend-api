@@ -3,19 +3,24 @@ Initial Data Seeder
 Creates default data for the apartment management system
 """
 
+import sys
 import logging
-from sqlmodel import Session, select
+from pathlib import Path
 
-from app.core.database import engine
-from app.core.models import UserRole
-from app.v1.features.auth.models import User, UserCreate
-from app.v1.features.auth.service import AuthService
-from app.v1.features.households.models import Household, HouseholdCreate, HouseholdStatus
-from app.v1.features.feedbacks.models import (
+# Add the project root to Python path
+project_root = Path(__file__).parent.parent
+sys.path.insert(0, str(project_root))
+
+# Import after path manipulation (required for script to work)
+from sqlmodel import Session, select  # noqa: E402
+from app.core.database import engine  # noqa: E402
+from app.core.models import UserRole  # noqa: E402
+from app.core.security import get_password_hash  # noqa: E402
+from app.v1.features.auth.models import User  # noqa: E402
+from app.v1.features.households.models import Household, HouseholdStatus  # noqa: E402
+from app.v1.features.feedbacks.models import (  # noqa: E402
     FeedbackCategory, 
-    FeedbackStatus, 
-    FeedbackCategoryCreate,
-    FeedbackStatusCreate
+    FeedbackStatus
 )
 
 # Set up logging
@@ -35,23 +40,20 @@ def create_root_admin_user(session: Session) -> User:
         return existing_user
     
     # Create root admin user
-    user_create = UserCreate(
-        username="nhattan2409cantho@gmail.com",
-        password="Abc@12345",
-        role=UserRole.ADMIN,
-        household_id=None  # Admin doesn't belong to a household
-    )
+    username = "nhattan2409cantho@gmail.com"
+    password = "Abc@12345"
+    role = UserRole.ADMIN
+    household_id = None  # Admin doesn't belong to a household
     
     # Hash the password
-    auth_service = AuthService()
-    hashed_password = auth_service.get_password_hash(user_create.password)
+    password_hash = get_password_hash(password)
     
     # Create user object
     db_user = User(
-        username=user_create.username,
-        role=user_create.role,
-        household_id=user_create.household_id,
-        hashed_password=hashed_password
+        username=username,
+        role=role,
+        household_id=household_id,
+        password_hash=password_hash
     )
     
     session.add(db_user)
