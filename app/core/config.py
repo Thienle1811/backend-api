@@ -15,6 +15,7 @@ from typing_extensions import Self
 
 
 def parse_cors(v: Any) -> list[str] | str:
+    """Parse CORS origins"""
     if isinstance(v, str) and not v.startswith("["):
         return [i.strip() for i in v.split(",") if i.strip()]
     elif isinstance(v, list | str):
@@ -29,6 +30,7 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
     )
+    
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = secrets.token_urlsafe(32)
     # 60 minutes * 24 hours * 8 days = 8 days
@@ -48,27 +50,37 @@ class Settings(BaseSettings):
         ]
 
     PROJECT_NAME: str = "Apartment Management API"
-    SENTRY_DSN: HttpUrl | None = None
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = ""
+    POSTGRES_PASSWORD: str = "Abc@12345"
     POSTGRES_DB: str = "apartment_management"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> PostgresDsn:
-        return PostgresDsn.build(
-            scheme="postgresql+psycopg",
-            username=self.POSTGRES_USER,
-            password=self.POSTGRES_PASSWORD,
-            host=self.POSTGRES_SERVER,
-            port=self.POSTGRES_PORT,
-            path=self.POSTGRES_DB,
-        )
+        try:
+            uri = PostgresDsn.build(
+                scheme="postgresql+psycopg",
+                username=self.POSTGRES_USER,
+                password=self.POSTGRES_PASSWORD,
+                host=self.POSTGRES_SERVER,
+                port=self.POSTGRES_PORT,
+                path=self.POSTGRES_DB,
+            )
+            print(f"🔗 Generated Database URI: {str(uri).replace(self.POSTGRES_PASSWORD, '***')}")
+            return uri
+        except Exception as e:
+            print(f"❌ Failed to build database URI: {e}")
+            print(f"   Host: {self.POSTGRES_SERVER}")
+            print(f"   Port: {self.POSTGRES_PORT}")
+            print(f"   User: {self.POSTGRES_USER}")
+            print(f"   Database: {self.POSTGRES_DB}")
+            raise
 
     FIRST_SUPERUSER: str = "admin@example.com"
     FIRST_SUPERUSER_PASSWORD: str = "changethis"
+    ALGORITHM: str = "HS256"
 
     def _check_default_secret(self, var_name: str, value: str | None) -> None:
         if value == "changethis":

@@ -1,0 +1,200 @@
+"""
+Feedbacks Router - API Routes
+"""
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.core.deps import CurrentAdminUser, CurrentUser
+from app.v1.features.feedbacks.dependencies import get_feedbacks_service
+from app.v1.features.feedbacks.schemas import (
+    FeedbackCreate,
+    FeedbackPublic,
+    FeedbacksPublic,
+    FeedbackUpdate,
+    FeedbackCategoryCreate,
+    FeedbackCategoryPublic,
+    FeedbackStatusCreate,
+    FeedbackStatusPublic,
+    Message,
+)
+from app.v1.features.feedbacks.service import FeedbacksService
+
+router = APIRouter(prefix="/feedbacks", tags=["feedbacks"])
+
+
+# =============================================================================
+# FEEDBACK CATEGORIES
+# =============================================================================
+
+
+@router.get("/categories", response_model=list[FeedbackCategoryPublic])
+def read_feedback_categories(
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service)
+) -> Any:
+    """
+    Get all feedback categories.
+    Public endpoint.
+    """
+    return feedbacks_service.get_feedback_categories()
+
+
+@router.post("/categories", response_model=FeedbackCategoryPublic)
+def create_feedback_category(
+    category_in: FeedbackCategoryCreate,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Create feedback category.
+    Admin only.
+    """
+    return feedbacks_service.create_feedback_category(category_in=category_in)
+
+
+# =============================================================================
+# FEEDBACK STATUSES
+# =============================================================================
+
+
+@router.get("/statuses", response_model=list[FeedbackStatusPublic])
+def read_feedback_statuses(
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service)
+) -> Any:
+    """
+    Get all feedback statuses.
+    Public endpoint.
+    """
+    return feedbacks_service.get_feedback_statuses()
+
+
+@router.post("/statuses", response_model=FeedbackStatusPublic)
+def create_feedback_status(
+    status_in: FeedbackStatusCreate,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Create feedback status.
+    Admin only.
+    """
+    return feedbacks_service.create_feedback_status(status_in=status_in)
+
+
+# =============================================================================
+# FEEDBACKS
+# =============================================================================
+
+
+@router.get("/", response_model=FeedbacksPublic)
+def read_feedbacks(
+    current_user: CurrentAdminUser,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    household_id: int | None = Query(None, description="Filter by household"),
+    status_id: int | None = Query(None, description="Filter by status"),
+    category_id: int | None = Query(None, description="Filter by category"),
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Retrieve feedbacks with optional filtering.
+    Admin only.
+    """
+    return feedbacks_service.get_feedbacks(
+        skip=skip, limit=limit, household_id=household_id, 
+        status_id=status_id, category_id=category_id
+    )
+
+
+@router.post("/", response_model=FeedbackPublic)
+def create_feedback(
+    feedback_in: FeedbackCreate,
+    current_user: CurrentUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Create new feedback.
+    Residents can create feedback for their household.
+    """
+    return feedbacks_service.create_feedback(feedback_in=feedback_in, current_user=current_user)
+
+
+@router.get("/{feedback_id}", response_model=FeedbackPublic)
+def read_feedback(
+    feedback_id: int,
+    current_user: CurrentUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get feedback by ID.
+    Residents can only see their own feedbacks.
+    """
+    return feedbacks_service.get_feedback(feedback_id=feedback_id, current_user=current_user)
+
+
+@router.patch("/{feedback_id}", response_model=FeedbackPublic)
+def update_feedback(
+    feedback_id: int,
+    feedback_in: FeedbackUpdate,
+    current_user: CurrentUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Update feedback.
+    Admins can update any feedback.
+    Residents can only update their own feedbacks (limited fields).
+    """
+    return feedbacks_service.update_feedback(
+        feedback_id=feedback_id, feedback_in=feedback_in, current_user=current_user
+    )
+
+
+@router.delete("/{feedback_id}", response_model=Message)
+def delete_feedback(
+    feedback_id: int,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Delete feedback.
+    Admin only.
+    """
+    return feedbacks_service.delete_feedback(feedback_id=feedback_id)
+
+
+# =============================================================================
+# RESIDENT-SPECIFIC ENDPOINTS
+# =============================================================================
+
+
+@router.get("/me/history", response_model=FeedbacksPublic)
+def read_my_feedback_history(
+    current_user: CurrentUser,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get current user's feedback history.
+    Resident only.
+    """
+    return feedbacks_service.get_my_feedback_history(
+        current_user=current_user, skip=skip, limit=limit
+    )
+
+
+# =============================================================================
+# ADMIN-SPECIFIC ENDPOINTS
+# =============================================================================
+
+
+@router.get("/admin/dashboard/stats")
+def get_feedback_dashboard_stats(
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get feedback statistics for dashboard.
+    Admin only.
+    """
+    return feedbacks_service.get_feedback_dashboard_stats()

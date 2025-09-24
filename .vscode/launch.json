@@ -8,13 +8,14 @@
             "name": "Python Debugger: FastAPI",
             "type": "debugpy",
             "request": "launch",
-            "module": "fastapi",
+            "module": "uvicorn",
             "args": [
-                "run",
-                "app/main.py",
+                "app.main:app",
                 "--reload",
                 "--host",
-                "127.0.0.1"
+                "127.0.0.1",
+                "--port",
+                "8000"
             ],
             "cwd": "${workspaceFolder}",
             "env": {

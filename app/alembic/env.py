@@ -1,8 +1,11 @@
-import os
+import logging
 from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -10,7 +13,7 @@ config = context.config
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
-fileConfig(config.config_file_name)
+fileConfig(config.config_file_name, logger=logger)
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -18,8 +21,19 @@ fileConfig(config.config_file_name)
 # target_metadata = mymodel.Base.metadata
 # target_metadata = None
 
-from app.models import SQLModel  # noqa
-from app.core.config import settings # noqa
+from sqlmodel import SQLModel
+from app.core.config import settings
+# Import all models for SQLModel metadata
+from app.v1.features.auth.models import User
+from app.v1.features.households.models import Household
+from app.v1.features.feedbacks.models import (
+    Feedback,
+    FeedbackCategory,
+    FeedbackStatus,  # noqa: F401
+    FeedbackAttachment,
+)
+from app.v1.features.notices.models import Notice, NotificationTarget  # noqa: F401
+from app.v1.features.audit.models import AuditLog
 
 target_metadata = SQLModel.metadata
 
@@ -27,6 +41,12 @@ target_metadata = SQLModel.metadata
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
 # ... etc.
+logger.info(f"Target metadata: {target_metadata}")
+logger.info(f"Settings: {settings}")
+logger.info(f"Config: {config}")
+logger.info(f"Context: {context}")
+logger.info(f"Engine from config: {engine_from_config}")
+logger.info(f"Pool: {pool}")
 
 
 def get_url():

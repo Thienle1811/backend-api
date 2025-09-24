@@ -1,0 +1,198 @@
+"""
+Notices Service - Business Logic Layer
+"""
+from typing import Optional, Dict, Any
+
+from fastapi import HTTPException
+
+from app.v1.features.auth.models import User, UserRole
+from app.v1.features.notices.repository import NoticesRepository
+from app.v1.features.notices.schemas import (
+    NoticeCreate,
+    NoticeUpdate,
+    NoticesPublic,
+    NotificationTargetCreate,
+    NotificationTargetPublic,
+    Message,
+)
+
+
+class NoticesService:
+    def __init__(self, repository: NoticesRepository):
+        self.repository = repository
+
+    def get_notices_admin(self, skip: int = 0, limit: int = 100) -> NoticesPublic:
+        """Get all notices for admin management"""
+        notices, count = self.repository.get_notices(skip=skip, limit=limit)
+        return NoticesPublic(data=notices, count=count)
+
+    def create_notice(self, notice_in: NoticeCreate, created_by_user_id: int) -> dict:
+        """Create new notice"""
+        return self.repository.create_notice(
+            notice_in=notice_in, created_by_user_id=created_by_user_id
+        )
+
+    def get_notice_admin(self, notice_id: int) -> dict:
+        """Get notice by ID for admin"""
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+        return notice
+
+    def update_notice(self, notice_id: int, notice_in: NoticeUpdate) -> dict:
+        """Update notice"""
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+
+        return self.repository.update_notice(db_notice=notice, notice_in=notice_in)
+
+    def delete_notice(self, notice_id: int) -> Message:
+        """Delete notice"""
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+
+        success = self.repository.delete_notice(notice_id=notice_id)
+        if not success:
+            raise HTTPException(status_code=400, detail="Failed to delete notice")
+
+        return Message(message="Notice deleted successfully")
+
+    def add_notification_target(self, notice_id: int, target_in: NotificationTargetCreate) -> dict:
+        """Add notification target to notice"""
+        # Verify notice exists
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+
+        # Set notice_id from URL
+        target_data = target_in.model_dump()
+        target_data["notice_id"] = notice_id
+
+        return self.repository.create_notification_target(
+            target_in=NotificationTargetCreate(**target_data)
+        )
+
+    def get_notification_targets(self, notice_id: int) -> list[NotificationTargetPublic]:
+        """Get notification targets for a notice"""
+        targets = self.repository.get_notification_targets_by_notice(notice_id=notice_id)
+        return targets
+
+    def broadcast_notice_to_all_households(self, notice_id: int) -> Dict[str, Any]:
+        """Broadcast notice to all active households"""
+        from sqlmodel import select
+        from app.v1.features.households.models import Household
+
+        # Verify notice exists
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+
+        # Get all active households
+        households = self.repository.session.exec(
+            select(Household).where(Household.status == "active")
+        ).all()
+
+        # Create notification targets for all households
+        created_targets = []
+        for household in households:
+            target_data = {
+                "notice_id": notice_id,
+                "household_id": household.household_id,
+                "delivered_at": None,
+                "read_at": None,
+            }
+            target = self.repository.create_notification_target(
+                target_in=NotificationTargetCreate(**target_data)
+            )
+            created_targets.append(target)
+
+        return {
+            "message": f"Notice broadcasted to {len(created_targets)} households",
+            "targets_created": len(created_targets),
+        }
+
+    def get_notices_resident(self, current_user: User, skip: int = 0, limit: int = 100) -> NoticesPublic:
+        """Get notices for current user's household"""
+        if current_user.role != UserRole.RESIDENT:
+            raise HTTPException(
+                status_code=403,
+                detail="Only residents can access notices",
+            )
+
+        if not current_user.household_id:
+            raise HTTPException(
+                status_code=404,
+                detail="No household associated with this user",
+            )
+
+        notices, count = self.repository.get_notices_for_household(
+            household_id=current_user.household_id, skip=skip, limit=limit
+        )
+        return NoticesPublic(data=notices, count=count)
+
+    def get_notice_resident(self, notice_id: int, current_user: User) -> dict:
+        """Get notice by ID for resident"""
+        if current_user.role != UserRole.RESIDENT:
+            raise HTTPException(
+                status_code=403,
+                detail="Only residents can access notices",
+            )
+
+        if not current_user.household_id:
+            raise HTTPException(
+                status_code=404,
+                detail="No household associated with this user",
+            )
+
+        # Verify notice exists and is targeted to user's household
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+
+        # Check if notice is targeted to user's household
+        if not self.repository.is_notice_targeted_to_household(
+            notice_id=notice_id, household_id=current_user.household_id
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="Notice not targeted to your household",
+            )
+
+        return notice
+
+    def mark_notice_as_read(self, notice_id: int, current_user: User) -> Message:
+        """Mark notice as read by current user's household"""
+        if current_user.role != UserRole.RESIDENT:
+            raise HTTPException(
+                status_code=403,
+                detail="Only residents can mark notices as read",
+            )
+
+        if not current_user.household_id:
+            raise HTTPException(
+                status_code=404,
+                detail="No household associated with this user",
+            )
+
+        success = self.repository.mark_notice_as_read(
+            notice_id=notice_id, household_id=current_user.household_id
+        )
+
+        if not success:
+            raise HTTPException(
+                status_code=404,
+                detail="Notice not found or not targeted to your household",
+            )
+
+        return Message(message="Notice marked as read")
+
+    def get_notice_statistics(self, notice_id: int) -> Dict[str, Any]:
+        """Get notice delivery and read statistics"""
+        # Verify notice exists
+        notice = self.repository.get_notice(notice_id=notice_id)
+        if not notice:
+            raise HTTPException(status_code=404, detail="Notice not found")
+
+        return self.repository.get_notice_statistics(notice_id=notice_id)

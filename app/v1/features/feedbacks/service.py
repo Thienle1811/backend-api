@@ -1,0 +1,195 @@
+"""
+Feedbacks Service - Business Logic Layer
+"""
+from typing import Optional, Dict, Any
+
+from fastapi import HTTPException
+
+from app.v1.features.auth.models import User, UserRole
+from app.v1.features.feedbacks.repository import FeedbacksRepository
+from app.v1.features.feedbacks.schemas import (
+    FeedbackCreate,
+    FeedbackUpdate,
+    FeedbacksPublic,
+    FeedbackCategoryCreate,
+    FeedbackCategoryPublic,
+    FeedbackStatusCreate,
+    FeedbackStatusPublic,
+    Message,
+)
+
+
+class FeedbacksService:
+    def __init__(self, repository: FeedbacksRepository):
+        self.repository = repository
+
+    def get_feedbacks(
+        self,
+        skip: int = 0,
+        limit: int = 100,
+        household_id: Optional[int] = None,
+        status_id: Optional[int] = None,
+        category_id: Optional[int] = None,
+    ) -> FeedbacksPublic:
+        """Get feedbacks with optional filtering"""
+        feedbacks, count = self.repository.get_feedbacks(
+            skip=skip, limit=limit, household_id=household_id, 
+            status_id=status_id, category_id=category_id
+        )
+        return FeedbacksPublic(data=feedbacks, count=count)
+
+    def create_feedback(self, feedback_in: FeedbackCreate, current_user: User) -> dict:
+        """Create new feedback"""
+        if current_user.role != UserRole.RESIDENT:
+            raise HTTPException(
+                status_code=403,
+                detail="Only residents can create feedback",
+            )
+
+        if not current_user.household_id:
+            raise HTTPException(
+                status_code=400,
+                detail="No household associated with this user",
+            )
+
+        # Verify the feedback is for the user's household
+        if feedback_in.household_id != current_user.household_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Can only create feedback for your own household",
+            )
+
+        return self.repository.create_feedback(
+            feedback_in=feedback_in,
+            created_by_user_id=current_user.user_id,
+        )
+
+    def get_feedback(self, feedback_id: int, current_user: User) -> dict:
+        """Get feedback by ID"""
+        feedback = self.repository.get_feedback(feedback_id=feedback_id)
+        if not feedback:
+            raise HTTPException(status_code=404, detail="Feedback not found")
+
+        # Residents can only see their own feedbacks
+        if current_user.role == UserRole.RESIDENT:
+            if feedback.household_id != current_user.household_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Can only view feedback for your own household",
+                )
+
+        return feedback
+
+    def update_feedback(self, feedback_id: int, feedback_in: FeedbackUpdate, current_user: User) -> dict:
+        """Update feedback"""
+        feedback = self.repository.get_feedback(feedback_id=feedback_id)
+        if not feedback:
+            raise HTTPException(status_code=404, detail="Feedback not found")
+
+        if current_user.role == UserRole.RESIDENT:
+            # Residents can only update their own feedbacks
+            if feedback.household_id != current_user.household_id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Can only update feedback for your own household",
+                )
+
+            # Residents can only update limited fields
+            allowed_fields = {"title", "content", "priority"}
+            update_data = feedback_in.model_dump(exclude_unset=True)
+            restricted_data = {k: v for k, v in update_data.items() if k in allowed_fields}
+
+            if restricted_data != update_data:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Residents can only update title, content, and priority",
+                )
+
+        return self.repository.update_feedback(db_feedback=feedback, feedback_in=feedback_in)
+
+    def delete_feedback(self, feedback_id: int) -> Message:
+        """Delete feedback"""
+        feedback = self.repository.get_feedback(feedback_id=feedback_id)
+        if not feedback:
+            raise HTTPException(status_code=404, detail="Feedback not found")
+
+        success = self.repository.delete_feedback(feedback_id=feedback_id)
+        if not success:
+            raise HTTPException(status_code=400, detail="Failed to delete feedback")
+
+        return Message(message="Feedback deleted successfully")
+
+    def get_my_feedback_history(self, current_user: User, skip: int = 0, limit: int = 100) -> FeedbacksPublic:
+        """Get current user's feedback history"""
+        if current_user.role != UserRole.RESIDENT:
+            raise HTTPException(
+                status_code=403,
+                detail="Only residents can access feedback history",
+            )
+
+        if not current_user.household_id:
+            raise HTTPException(
+                status_code=404,
+                detail="No household associated with this user",
+            )
+
+        feedbacks, count = self.repository.get_feedbacks(
+            skip=skip, limit=limit, household_id=current_user.household_id
+        )
+        return FeedbacksPublic(data=feedbacks, count=count)
+
+    def get_feedback_dashboard_stats(self) -> Dict[str, Any]:
+        """Get feedback statistics for dashboard"""
+        from sqlmodel import func, select
+        from app.v1.features.feedbacks.models import Feedback
+
+        # Get total feedbacks
+        total_feedbacks = self.repository.session.exec(select(func.count()).select_from(Feedback)).one()
+
+        # Get feedbacks by status
+        status_stats = {}
+        statuses = self.repository.get_feedback_statuses()
+        for status in statuses:
+            count = self.repository.session.exec(
+                select(func.count())
+                .select_from(Feedback)
+                .where(Feedback.status_id == status.status_id)
+            ).one()
+            status_stats[status.name] = count
+
+        # Get feedbacks by category
+        category_stats = {}
+        categories = self.repository.get_feedback_categories()
+        for category in categories:
+            count = self.repository.session.exec(
+                select(func.count())
+                .select_from(Feedback)
+                .where(Feedback.category_id == category.category_id)
+            ).one()
+            category_stats[category.name] = count
+
+        return {
+            "total_feedbacks": total_feedbacks,
+            "by_status": status_stats,
+            "by_category": category_stats,
+        }
+
+    # Category methods
+    def get_feedback_categories(self) -> list[FeedbackCategoryPublic]:
+        """Get all feedback categories"""
+        categories = self.repository.get_feedback_categories()
+        return categories
+
+    def create_feedback_category(self, category_in: FeedbackCategoryCreate) -> FeedbackCategoryPublic:
+        """Create feedback category"""
+        return self.repository.create_feedback_category(category_in=category_in)
+
+    # Status methods
+    def get_feedback_statuses(self) -> list[FeedbackStatusPublic]:
+        """Get all feedback statuses"""
+        statuses = self.repository.get_feedback_statuses()
+        return statuses
+
+    def create_feedback_status(self, status_in: FeedbackStatusCreate) -> FeedbackStatusPublic:
+        """Create feedback status"""
+        return self.repository.create_feedback_status(status_in=status_in)
