@@ -50,6 +50,7 @@ class Settings(BaseSettings):
         ]
 
     PROJECT_NAME: str = "Apartment Management API"
+    PROJECT_VERSION: str = "1.0.0"
     POSTGRES_SERVER: str = "localhost"
     POSTGRES_PORT: int = 5432
     POSTGRES_USER: str = "postgres"

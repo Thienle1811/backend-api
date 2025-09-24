@@ -120,8 +120,14 @@ class Feedback(FeedbackBase, table=True):
     household: "Household" = Relationship(back_populates="feedbacks")
     category: FeedbackCategory = Relationship(back_populates="feedbacks")
     status: FeedbackStatus = Relationship(back_populates="feedbacks")
-    created_by_user: "User" = Relationship(back_populates="created_feedbacks")
-    assigned_admin: Optional["User"] = Relationship(back_populates="assigned_feedbacks")
+    created_by_user: "User" = Relationship(
+        back_populates="created_feedbacks",
+        sa_relationship_kwargs={"foreign_keys": "[Feedback.created_by_user_id]"}
+    )
+    assigned_admin: Optional["User"] = Relationship(
+        back_populates="assigned_feedbacks",
+        sa_relationship_kwargs={"foreign_keys": "[Feedback.assigned_admin_id]"}
+    )
     attachments: list["FeedbackAttachment"] = Relationship(back_populates="feedback")
 
 
@@ -151,7 +157,7 @@ class FeedbackAttachment(FeedbackAttachmentBase, table=True):
     
     attachment_id: int = Field(primary_key=True)
     feedback_id: int = Field(foreign_key="feedback.feedback_id")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.now)
 
     # Relationships
     feedback: Feedback = Relationship(back_populates="attachments")

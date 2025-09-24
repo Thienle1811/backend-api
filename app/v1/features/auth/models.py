@@ -59,9 +59,18 @@ class User(UserBase, table=True):
     updated_at: datetime = Field(default_factory=datetime.now)
 
     # Relationships
-    household: "Household | None" = Relationship(back_populates="residents")
-    created_feedbacks: list["Feedback"] = Relationship(back_populates="created_by_user")
-    assigned_feedbacks: list["Feedback"] = Relationship(back_populates="assigned_admin")
+    household: "Household" = Relationship(
+        back_populates="residents",
+        sa_relationship_kwargs={"uselist": False}
+    )
+    created_feedbacks: list["Feedback"] = Relationship(
+        back_populates="created_by_user",
+        sa_relationship_kwargs={"foreign_keys": "[Feedback.created_by_user_id]"}
+    )
+    assigned_feedbacks: list["Feedback"] = Relationship(
+        back_populates="assigned_admin",
+        sa_relationship_kwargs={"foreign_keys": "[Feedback.assigned_admin_id]"}
+    )
     created_notices: list["Notice"] = Relationship(back_populates="created_by_user")
     audit_logs: list["AuditLog"] = Relationship(back_populates="actor_user")
 

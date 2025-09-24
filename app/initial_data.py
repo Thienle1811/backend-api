@@ -1,0 +1,243 @@
+"""
+Initial Data Seeder
+Creates default data for the apartment management system
+"""
+
+import logging
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.core.models import UserRole
+from app.v1.features.auth.models import User, UserCreate
+from app.v1.features.auth.service import AuthService
+from app.v1.features.households.models import Household, HouseholdCreate, HouseholdStatus
+from app.v1.features.feedbacks.models import (
+    FeedbackCategory, 
+    FeedbackStatus, 
+    FeedbackCategoryCreate,
+    FeedbackStatusCreate
+)
+
+# Set up logging
+logger = logging.getLogger(__name__)
+
+
+def create_root_admin_user(session: Session) -> User:
+    """Create the root admin user"""
+    logger.info("🔐 Creating root admin user...")
+    
+    # Check if admin user already exists
+    statement = select(User).where(User.username == "nhattan2409cantho@gmail.com")
+    existing_user = session.exec(statement).first()
+    
+    if existing_user:
+        logger.info("✅ Root admin user already exists")
+        return existing_user
+    
+    # Create root admin user
+    user_create = UserCreate(
+        username="nhattan2409cantho@gmail.com",
+        password="Abc@12345",
+        role=UserRole.ADMIN,
+        household_id=None  # Admin doesn't belong to a household
+    )
+    
+    # Hash the password
+    auth_service = AuthService()
+    hashed_password = auth_service.get_password_hash(user_create.password)
+    
+    # Create user object
+    db_user = User(
+        username=user_create.username,
+        role=user_create.role,
+        household_id=user_create.household_id,
+        hashed_password=hashed_password
+    )
+    
+    session.add(db_user)
+    session.commit()
+    session.refresh(db_user)
+    
+    logger.info(f"✅ Root admin user created: {db_user.username}")
+    return db_user
+
+
+def create_sample_households(session: Session) -> list[Household]:
+    """Create sample households for testing"""
+    logger.info("🏠 Creating sample households...")
+    
+    sample_households = [
+        {
+            "household_code": "A-101",
+            "building": "Building A",
+            "unit_number": "101",
+            "floor": 1,
+            "status": HouseholdStatus.ACTIVE,
+            "description": "2-bedroom apartment"
+        },
+        {
+            "household_code": "A-102",
+            "building": "Building A", 
+            "unit_number": "102",
+            "floor": 1,
+            "status": HouseholdStatus.ACTIVE,
+            "description": "2-bedroom apartment"
+        },
+        {
+            "household_code": "B-201",
+            "building": "Building B",
+            "unit_number": "201", 
+            "floor": 2,
+            "status": HouseholdStatus.VACANT,
+            "description": "3-bedroom apartment"
+        },
+        {
+            "household_code": "B-202",
+            "building": "Building B",
+            "unit_number": "202",
+            "floor": 2,
+            "status": HouseholdStatus.ACTIVE,
+            "description": "3-bedroom apartment"
+        }
+    ]
+    
+    created_households = []
+    
+    for household_data in sample_households:
+        # Check if household already exists
+        statement = select(Household).where(Household.household_code == household_data["household_code"])
+        existing_household = session.exec(statement).first()
+        
+        if existing_household:
+            logger.info(f"✅ Household {household_data['household_code']} already exists")
+            created_households.append(existing_household)
+            continue
+        
+        # Create household
+        db_household = Household(**household_data)
+        session.add(db_household)
+        session.commit()
+        session.refresh(db_household)
+        
+        logger.info(f"✅ Household created: {db_household.household_code}")
+        created_households.append(db_household)
+    
+    return created_households
+
+
+def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
+    """Create default feedback categories"""
+    logger.info("📝 Creating feedback categories...")
+    
+    categories_data = [
+        {"name": "Maintenance", "description": "General maintenance requests"},
+        {"name": "Plumbing", "description": "Plumbing issues and repairs"},
+        {"name": "Electrical", "description": "Electrical problems and repairs"},
+        {"name": "Security", "description": "Security concerns and issues"},
+        {"name": "Cleaning", "description": "Cleaning and sanitation requests"},
+        {"name": "Noise", "description": "Noise complaints"},
+        {"name": "Other", "description": "Other miscellaneous issues"}
+    ]
+    
+    created_categories = []
+    
+    for category_data in categories_data:
+        # Check if category already exists
+        statement = select(FeedbackCategory).where(FeedbackCategory.name == category_data["name"])
+        existing_category = session.exec(statement).first()
+        
+        if existing_category:
+            logger.info(f"✅ Category {category_data['name']} already exists")
+            created_categories.append(existing_category)
+            continue
+        
+        # Create category
+        db_category = FeedbackCategory(**category_data)
+        session.add(db_category)
+        session.commit()
+        session.refresh(db_category)
+        
+        logger.info(f"✅ Category created: {db_category.name}")
+        created_categories.append(db_category)
+    
+    return created_categories
+
+
+def create_feedback_statuses(session: Session) -> list[FeedbackStatus]:
+    """Create default feedback statuses"""
+    logger.info("📊 Creating feedback statuses...")
+    
+    statuses_data = [
+        {"name": "Open", "description": "Newly submitted feedback", "color": "#FF6B6B"},
+        {"name": "In Progress", "description": "Feedback is being worked on", "color": "#4ECDC4"},
+        {"name": "Pending Review", "description": "Awaiting admin review", "color": "#45B7D1"},
+        {"name": "Resolved", "description": "Feedback has been resolved", "color": "#96CEB4"},
+        {"name": "Closed", "description": "Feedback is closed", "color": "#FFEAA7"}
+    ]
+    
+    created_statuses = []
+    
+    for status_data in statuses_data:
+        # Check if status already exists
+        statement = select(FeedbackStatus).where(FeedbackStatus.name == status_data["name"])
+        existing_status = session.exec(statement).first()
+        
+        if existing_status:
+            logger.info(f"✅ Status {status_data['name']} already exists")
+            created_statuses.append(existing_status)
+            continue
+        
+        # Create status
+        db_status = FeedbackStatus(**status_data)
+        session.add(db_status)
+        session.commit()
+        session.refresh(db_status)
+        
+        logger.info(f"✅ Status created: {db_status.name}")
+        created_statuses.append(db_status)
+    
+    return created_statuses
+
+
+def create_initial_data():
+    """Main function to create all initial data"""
+    logger.info("🚀 Starting initial data creation...")
+    
+    try:
+        with Session(engine) as session:
+            # Create root admin user
+            admin_user = create_root_admin_user(session)
+            
+            # Create sample households
+            households = create_sample_households(session)
+            
+            # Create feedback categories
+            categories = create_feedback_categories(session)
+            
+            # Create feedback statuses
+            statuses = create_feedback_statuses(session)
+            
+            logger.info("✅ Initial data creation completed successfully!")
+            logger.info(f"📊 Created: 1 admin user, {len(households)} households, {len(categories)} categories, {len(statuses)} statuses")
+            
+            return {
+                "admin_user": admin_user,
+                "households": households,
+                "categories": categories,
+                "statuses": statuses
+            }
+            
+    except Exception as e:
+        logger.error(f"❌ Initial data creation failed: {e}")
+        raise
+
+
+if __name__ == "__main__":
+    # Configure logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    
+    # Run initial data creation
+    create_initial_data()
