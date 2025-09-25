@@ -14,7 +14,7 @@ def custom_generate_unique_id(route: APIRoute) -> str:
 
 # Configure OAuth2 security scheme
 oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl=f"{settings.API_V1_STR}/login/access-token"
+    tokenUrl=f"{settings.API_V1_STR}/auth/login/access-token"
 )
 
 app = FastAPI(

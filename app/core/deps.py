@@ -13,7 +13,7 @@ from app.core.database import engine
 from app.v1.features.auth.models import TokenPayload, UserRole, User
 
 reusable_oauth2 = OAuth2PasswordBearer(
-    tokenUrl=f"{settings.API_V1_STR}/login/access-token"
+    tokenUrl=f"{settings.API_V1_STR}/auth/login/access-token"
 )
 
 

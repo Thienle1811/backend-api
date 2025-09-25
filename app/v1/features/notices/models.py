@@ -1,12 +1,15 @@
 """
 Notices Models
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from sqlmodel import Field, Relationship, SQLModel
+from typing import TYPE_CHECKING
 
-# No shared imports needed for notices
+if TYPE_CHECKING:
+    from app.v1.features.auth.models import User
+    from app.v1.features.households.models import Household
 
 
 # =============================================================================
@@ -45,8 +48,8 @@ class Notice(NoticeBase, table=True):
     
     notice_id: int = Field(primary_key=True)
     created_by_user_id: int = Field(foreign_key="users.user_id")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     # Relationships
     created_by_user: "User" = Relationship(back_populates="created_notices")
