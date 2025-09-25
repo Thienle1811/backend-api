@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 class FeedbackCategoryBase(SQLModel):
     name: str = Field(unique=True, max_length=64)
-    description: Optional[str] = Field(default=None, max_length=255)
+    # description: Optional[str] = Field(default=None, max_length=255)  # Temporarily commented out until migration
 
 
 class FeedbackCategoryCreate(FeedbackCategoryBase):
@@ -28,7 +28,7 @@ class FeedbackCategoryCreate(FeedbackCategoryBase):
 
 class FeedbackCategoryUpdate(SQLModel):
     name: Optional[str] = Field(default=None, max_length=64)
-    description: Optional[str] = Field(default=None, max_length=255)
+    # description: Optional[str] = Field(default=None, max_length=255)  # Temporarily commented out until migration
 
 
 class FeedbackCategoryPublic(FeedbackCategoryBase):
@@ -39,8 +39,8 @@ class FeedbackCategory(FeedbackCategoryBase, table=True):
     __tablename__ = "feedback_category"
     
     category_id: int = Field(primary_key=True, default=None)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    # created_at: datetime = Field(default_factory=datetime.utcnow)  # Temporarily commented out until migration
+    # updated_at: datetime = Field(default_factory=datetime.utcnow)  # Temporarily commented out until migration
     feedbacks: list["Feedback"] = Relationship(back_populates="category")
 
 
@@ -53,7 +53,7 @@ class FeedbackStatusBase(SQLModel):
     name: str = Field(
         unique=True, max_length=32, description="Submitted/In-Progress/Resolved/Closed"
     )
-    description: Optional[str] = Field(default=None, max_length=255)
+    # description: Optional[str] = Field(default=None, max_length=255)  # Temporarily commented out until migration
 
 
 class FeedbackStatusCreate(FeedbackStatusBase):

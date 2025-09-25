@@ -214,7 +214,7 @@ class FeedbacksService:
         for field, value in update_data.items():
             setattr(category, field, value)
         
-        category.updated_at = datetime.utcnow()
+        # category.updated_at = datetime.utcnow()  # Temporarily commented out until migration
         
         self.repository.session.add(category)
         self.repository.session.commit()
@@ -252,7 +252,7 @@ class FeedbacksService:
 
         # Update the feedback status
         feedback.status_id = status_in.status_id
-        feedback.updated_at = datetime.utcnow()
+        # feedback.updated_at = datetime.utcnow()  # Temporarily commented out until migration
         
         self.repository.session.add(feedback)
         self.repository.session.commit()
