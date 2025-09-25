@@ -142,7 +142,7 @@ def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
     logger.info("📝 Creating feedback categories...")
     
     categories_data = [
-        {"name": "Bảo trìtrì", "description": "Yêu cầu bảo trì chung"},
+        {"name": "Bảo trì", "description": "Yêu cầu bảo trì chung"},
         {"name": "Hệ thống nước", "description": "Vấn đề và sửa chữa hệ thống nước"},
         {"name": "Hệ thống điện", "description": "Vấn đề và sửa chữa điện"},
         {"name": "An ninh", "description": "Vấn đề và mối quan tâm về an ninh"},
@@ -163,8 +163,9 @@ def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
             created_categories.append(existing_category)
             continue
         
-        # Create category
-        db_category = FeedbackCategory(**category_data)
+        # Create category - only use name for now (description will be added after migration)
+        category_create_data = {"name": category_data["name"]}
+        db_category = FeedbackCategory(**category_create_data)
         session.add(db_category)
         session.commit()
         session.refresh(db_category)
@@ -199,8 +200,9 @@ def create_feedback_statuses(session: Session) -> list[FeedbackStatus]:
             created_statuses.append(existing_status)
             continue
         
-        # Create status
-        db_status = FeedbackStatus(**status_data)
+        # Create status - only use name for now (description will be added after migration)
+        status_create_data = {"name": status_data["name"]}
+        db_status = FeedbackStatus(**status_create_data)
         session.add(db_status)
         session.commit()
         session.refresh(db_status)
