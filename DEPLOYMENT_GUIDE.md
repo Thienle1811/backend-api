@@ -102,3 +102,4 @@ If you encounter issues, check:
 2. Migrations ran successfully
 3. All scripts executed without errors
 4. Application logs for any remaining issues
+
