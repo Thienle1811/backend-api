@@ -10,5 +10,6 @@ from app.v1.features.feedbacks.models import (
     FeedbacksPublic,
     FeedbackCreate,
     FeedbackUpdate,
+    FeedbackStatusUpdate,
 )
 from app.core.models import Message

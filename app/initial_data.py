@@ -180,11 +180,11 @@ def create_feedback_statuses(session: Session) -> list[FeedbackStatus]:
     logger.info("📊 Creating feedback statuses...")
     
     statuses_data = [
-        {"name": "Open", "description": "Newly submitted feedback", "color": "#FF6B6B"},
-        {"name": "In Progress", "description": "Feedback is being worked on", "color": "#4ECDC4"},
-        {"name": "Pending Review", "description": "Awaiting admin review", "color": "#45B7D1"},
-        {"name": "Resolved", "description": "Feedback has been resolved", "color": "#96CEB4"},
-        {"name": "Closed", "description": "Feedback is closed", "color": "#FFEAA7"}
+        {"name": "Open", "description": "Phản hồi mới được gửi", "color": "#FF6B6B"},
+        {"name": "In Progress", "description": "Phản hồi đang được xử lý", "color": "#4ECDC4"},
+        {"name": "Pending Review", "description": "Chờ quản trị viên xem xét", "color": "#45B7D1"},
+        {"name": "Resolved", "description": "Phản hồi đã được giải quyết", "color": "#96CEB4"},
+        {"name": "Closed", "description": "Phản hồi đã đóng", "color": "#FFEAA7"}
     ]
     
     created_statuses = []

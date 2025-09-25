@@ -3,7 +3,7 @@ Feedbacks Router - API Routes
 """
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 
 from app.core.deps import CurrentAdminUser, CurrentUser
 from app.v1.features.feedbacks.dependencies import get_feedbacks_service
@@ -12,6 +12,7 @@ from app.v1.features.feedbacks.schemas import (
     FeedbackPublic,
     FeedbacksPublic,
     FeedbackUpdate,
+    FeedbackStatusUpdate,
     FeedbackCategoryCreate,
     FeedbackCategoryPublic,
     FeedbackStatusCreate,
@@ -146,6 +147,22 @@ def update_feedback(
     """
     return feedbacks_service.update_feedback(
         feedback_id=feedback_id, feedback_in=feedback_in, current_user=current_user
+    )
+
+
+@router.patch("/{feedback_id}/status", response_model=FeedbackPublic)
+def update_feedback_status(
+    feedback_id: int,
+    status_in: FeedbackStatusUpdate,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Update feedback status.
+    Admin only.
+    """
+    return feedbacks_service.update_feedback_status(
+        feedback_id=feedback_id, status_in=status_in, current_user=current_user
     )
 
 

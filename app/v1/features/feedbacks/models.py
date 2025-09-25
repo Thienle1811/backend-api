@@ -88,6 +88,10 @@ class FeedbackUpdate(SQLModel):
     assigned_admin_id: Optional[int] = None
 
 
+class FeedbackStatusUpdate(SQLModel):
+    status_id: int = Field(description="New status ID for the feedback")
+
+
 class FeedbackPublic(FeedbackBase):
     feedback_id: int
     household_id: int

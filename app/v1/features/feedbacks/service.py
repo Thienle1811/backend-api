@@ -1,6 +1,7 @@
 """
 Feedbacks Service - Business Logic Layer
 """
+from datetime import datetime
 from typing import Optional, Dict, Any
 
 from fastapi import HTTPException
@@ -10,6 +11,7 @@ from app.v1.features.feedbacks.repository import FeedbacksRepository
 from app.v1.features.feedbacks.schemas import (
     FeedbackCreate,
     FeedbackUpdate,
+    FeedbackStatusUpdate,
     FeedbacksPublic,
     FeedbackCategoryCreate,
     FeedbackCategoryPublic,
@@ -193,3 +195,31 @@ class FeedbacksService:
     def create_feedback_status(self, status_in: FeedbackStatusCreate) -> FeedbackStatusPublic:
         """Create feedback status"""
         return self.repository.create_feedback_status(status_in=status_in)
+
+    def update_feedback_status(self, feedback_id: int, status_in: FeedbackStatusUpdate, current_user: User) -> dict:
+        """Update feedback status"""
+        feedback = self.repository.get_feedback(feedback_id=feedback_id)
+        if not feedback:
+            raise HTTPException(status_code=404, detail="Không tìm thấy phản hồi")
+
+        # Only admins can update status
+        if current_user.role != UserRole.ADMIN:
+            raise HTTPException(
+                status_code=403,
+                detail="Chỉ quản trị viên mới có thể cập nhật trạng thái phản hồi",
+            )
+
+        # Verify the status exists
+        status = self.repository.get_feedback_status(status_id=status_in.status_id)
+        if not status:
+            raise HTTPException(status_code=400, detail="Trạng thái không hợp lệ")
+
+        # Update the feedback status
+        feedback.status_id = status_in.status_id
+        feedback.updated_at = datetime.utcnow()
+        
+        self.repository.session.add(feedback)
+        self.repository.session.commit()
+        self.repository.session.refresh(feedback)
+        
+        return feedback
