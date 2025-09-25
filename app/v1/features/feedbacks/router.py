@@ -70,6 +70,22 @@ def update_feedback_category(
     )
 
 
+@router.delete("/categories/{category_id}", response_model=Message)
+def delete_feedback_category(
+    category_id: int,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Delete feedback category.
+    Admin only.
+    Cannot delete categories that are being used by feedbacks.
+    """
+    return feedbacks_service.delete_feedback_category(
+        category_id=category_id, current_user=current_user
+    )
+
+
 # =============================================================================
 # FEEDBACK STATUSES
 # =============================================================================

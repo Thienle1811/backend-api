@@ -123,6 +123,15 @@ class FeedbacksRepository:
         statement = select(FeedbackCategory).where(FeedbackCategory.name == name)
         return self.session.exec(statement).first()
 
+    def delete_feedback_category(self, category_id: int) -> bool:
+        """Delete feedback category"""
+        category = self.session.get(FeedbackCategory, category_id)
+        if not category:
+            return False
+        self.session.delete(category)
+        self.session.commit()
+        return True
+
     def create_feedback_status(self, status_in: FeedbackStatusCreate) -> FeedbackStatus:
         """Create feedback status"""
         db_status = FeedbackStatus.model_validate(status_in)

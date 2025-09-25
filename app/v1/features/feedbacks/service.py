@@ -1,7 +1,7 @@
 """
 Feedbacks Service - Business Logic Layer
 """
-from datetime import datetime
+# from datetime import datetime  # Temporarily commented out until migration
 from typing import Optional, Dict, Any
 
 from fastapi import HTTPException
@@ -221,6 +221,39 @@ class FeedbacksService:
         self.repository.session.refresh(category)
         
         return category
+
+    def delete_feedback_category(self, category_id: int, current_user: User) -> Message:
+        """Delete feedback category"""
+        # Only admins can delete categories
+        if current_user.role != UserRole.ADMIN:
+            raise HTTPException(
+                status_code=403,
+                detail="Chỉ quản trị viên mới có thể xóa danh mục phản hồi",
+            )
+
+        category = self.repository.get_feedback_category(category_id=category_id)
+        if not category:
+            raise HTTPException(status_code=404, detail="Không tìm thấy danh mục phản hồi")
+
+        # Check if category is being used by any feedbacks
+        from sqlmodel import select, func
+        from app.v1.features.feedbacks.models import Feedback
+        
+        feedback_count = self.repository.session.exec(
+            select(func.count()).select_from(Feedback).where(Feedback.category_id == category_id)
+        ).one()
+        
+        if feedback_count > 0:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Không thể xóa danh mục này vì có {feedback_count} phản hồi đang sử dụng"
+            )
+
+        success = self.repository.delete_feedback_category(category_id=category_id)
+        if not success:
+            raise HTTPException(status_code=400, detail="Không thể xóa danh mục phản hồi")
+
+        return Message(message="Danh mục phản hồi đã được xóa thành công")
 
     # Status methods
     def get_feedback_statuses(self) -> list[FeedbackStatusPublic]:

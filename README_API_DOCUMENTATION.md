@@ -235,6 +235,20 @@ Create feedback category
 - **Response**: Created category information
 - **Authentication**: Required (Admin only)
 
+#### `PATCH /api/v1/feedbacks/categories/{category_id}`
+Update feedback category
+- **Path**: `category_id` (int)
+- **Body**: `name` (optional), `description` (optional)
+- **Response**: Updated category information
+- **Authentication**: Required (Admin only)
+
+#### `DELETE /api/v1/feedbacks/categories/{category_id}`
+Delete feedback category
+- **Path**: `category_id` (int)
+- **Response**: Success message
+- **Authentication**: Required (Admin only)
+- **Note**: Cannot delete categories that are being used by feedbacks
+
 ### Feedback Statuses
 
 #### `GET /api/v1/feedbacks/statuses`
@@ -246,6 +260,13 @@ Get all feedback statuses
 Create feedback status
 - **Body**: `name`, `description`, `color`
 - **Response**: Created status information
+- **Authentication**: Required (Admin only)
+
+#### `PATCH /api/v1/feedbacks/{feedback_id}/status`
+Update feedback status
+- **Path**: `feedback_id` (int)
+- **Body**: `status_id` (required)
+- **Response**: Updated feedback information
 - **Authentication**: Required (Admin only)
 
 ### Feedback Management
@@ -300,6 +321,86 @@ Get current user's feedback history
 Get feedback statistics for dashboard
 - **Response**: Dashboard statistics
 - **Authentication**: Required (Admin only)
+
+### New PATCH Endpoints Examples
+
+#### Update Feedback Status
+```bash
+curl -X PATCH "http://localhost:8000/api/v1/feedbacks/123/status" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
+  -d '{
+    "status_id": 2
+  }'
+```
+
+**Available Status IDs:**
+- `1` - Open: "Phản hồi mới được gửi"
+- `2` - In Progress: "Phản hồi đang được xử lý"
+- `3` - Pending Review: "Chờ quản trị viên xem xét"
+- `4` - Resolved: "Phản hồi đã được giải quyết"
+- `5` - Closed: "Phản hồi đã đóng"
+
+#### Update Feedback Category
+```bash
+curl -X PATCH "http://localhost:8000/api/v1/feedbacks/categories/1" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
+  -d '{
+    "name": "Bảo trì chung",
+    "description": "Yêu cầu bảo trì và sửa chữa chung"
+  }'
+```
+
+#### Delete Feedback Category
+```bash
+curl -X DELETE "http://localhost:8000/api/v1/feedbacks/categories/1" \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN"
+```
+
+**Response:**
+```json
+{
+  "message": "Danh mục phản hồi đã được xóa thành công"
+}
+```
+
+**Error Response (if category is in use):**
+```json
+{
+  "detail": "Không thể xóa danh mục này vì có 5 phản hồi đang sử dụng"
+}
+```
+
+**Available Categories (Vietnamese):**
+- "Bảo trì" - "Yêu cầu bảo trì chung"
+- "Hệ thống nước" - "Vấn đề và sửa chữa hệ thống nước"
+- "Hệ thống điện" - "Vấn đề và sửa chữa điện"
+- "An ninh" - "Vấn đề và mối quan tâm về an ninh"
+- "Vệ sinh" - "Yêu cầu vệ sinh và làm sạch"
+- "Tiếng ồn" - "Khiếu nại về tiếng ồn"
+- "Khác" - "Các vấn đề khác"
+
+#### Partial Updates
+Both PATCH endpoints support partial updates - only send the fields you want to change:
+
+```bash
+# Update only category name
+curl -X PATCH "http://localhost:8000/api/v1/feedbacks/categories/1" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
+  -d '{
+    "name": "Bảo trì mới"
+  }'
+
+# Update only category description
+curl -X PATCH "http://localhost:8000/api/v1/feedbacks/categories/1" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
+  -d '{
+    "description": "Mô tả mới cho danh mục"
+  }'
+```
 
 ---
 
@@ -557,8 +658,25 @@ For technical support or questions about the API, please refer to the project do
 
 ---
 
-**Version**: 1.0.0  
-**Last Updated**: January 2024  
+**Version**: 1.1.0  
+**Last Updated**: December 2024  
 **Framework**: FastAPI  
 **Database**: PostgreSQL  
 **Authentication**: JWT
+
+## Recent Updates (v1.1.0)
+
+### New Features
+- ✅ **PATCH /api/v1/feedbacks/{id}/status** - Update feedback status (Admin only)
+- ✅ **PATCH /api/v1/feedbacks/categories/{id}** - Update feedback categories (Admin only)
+- ✅ **DELETE /api/v1/feedbacks/categories/{id}** - Delete feedback categories (Admin only)
+- ✅ **Vietnamese Localization** - All feedback categories and statuses now support Vietnamese names and descriptions
+- ✅ **Enhanced Dashboard** - Updated statistics with Vietnamese labels
+- ✅ **Safety Checks** - Category deletion prevents removal of categories in use by feedbacks
+
+### Breaking Changes
+- None - All existing endpoints remain compatible
+
+### Migration Required
+- Database schema updates needed for new description and timestamp fields
+- See `DEPLOYMENT_GUIDE.md` for detailed migration instructions
