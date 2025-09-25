@@ -43,20 +43,20 @@ class FeedbacksService:
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
-                detail="Only residents can create feedback",
+                detail="Chỉ cư dân mới có thể tạo phản hồi",
             )
 
         if not current_user.household_id:
             raise HTTPException(
                 status_code=400,
-                detail="No household associated with this user",
+                detail="Không có hộ gia đình nào được liên kết với người dùng này",
             )
 
         # Verify the feedback is for the user's household
         if feedback_in.household_id != current_user.household_id:
             raise HTTPException(
                 status_code=403,
-                detail="Can only create feedback for your own household",
+                detail="Chỉ có thể tạo phản hồi cho hộ gia đình của bạn",
             )
 
         return self.repository.create_feedback(
@@ -68,14 +68,14 @@ class FeedbacksService:
         """Get feedback by ID"""
         feedback = self.repository.get_feedback(feedback_id=feedback_id)
         if not feedback:
-            raise HTTPException(status_code=404, detail="Feedback not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy phản hồi")
 
         # Residents can only see their own feedbacks
         if current_user.role == UserRole.RESIDENT:
             if feedback.household_id != current_user.household_id:
                 raise HTTPException(
                     status_code=403,
-                    detail="Can only view feedback for your own household",
+                    detail="Chỉ có thể xem phản hồi của hộ gia đình của bạn",
                 )
 
         return feedback
@@ -84,14 +84,14 @@ class FeedbacksService:
         """Update feedback"""
         feedback = self.repository.get_feedback(feedback_id=feedback_id)
         if not feedback:
-            raise HTTPException(status_code=404, detail="Feedback not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy phản hồi")
 
         if current_user.role == UserRole.RESIDENT:
             # Residents can only update their own feedbacks
             if feedback.household_id != current_user.household_id:
                 raise HTTPException(
                     status_code=403,
-                    detail="Can only update feedback for your own household",
+                    detail="Chỉ có thể cập nhật phản hồi của hộ gia đình của bạn",
                 )
 
             # Residents can only update limited fields
@@ -102,7 +102,7 @@ class FeedbacksService:
             if restricted_data != update_data:
                 raise HTTPException(
                     status_code=403,
-                    detail="Residents can only update title, content, and priority",
+                    detail="Cư dân chỉ có thể cập nhật tiêu đề, nội dung và mức độ ưu tiên",
                 )
 
         return self.repository.update_feedback(db_feedback=feedback, feedback_in=feedback_in)
@@ -111,11 +111,11 @@ class FeedbacksService:
         """Delete feedback"""
         feedback = self.repository.get_feedback(feedback_id=feedback_id)
         if not feedback:
-            raise HTTPException(status_code=404, detail="Feedback not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy phản hồi")
 
         success = self.repository.delete_feedback(feedback_id=feedback_id)
         if not success:
-            raise HTTPException(status_code=400, detail="Failed to delete feedback")
+            raise HTTPException(status_code=400, detail="Không thể xóa phản hồi")
 
         return Message(message="Feedback deleted successfully")
 
@@ -124,13 +124,13 @@ class FeedbacksService:
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
-                detail="Only residents can access feedback history",
+                detail="Chỉ cư dân mới có thể truy cập lịch sử phản hồi",
             )
 
         if not current_user.household_id:
             raise HTTPException(
                 status_code=404,
-                detail="No household associated with this user",
+                detail="Không có hộ gia đình nào được liên kết với người dùng này",
             )
 
         feedbacks, count = self.repository.get_feedbacks(

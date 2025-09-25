@@ -39,7 +39,7 @@ class HouseholdsService:
         if existing_household:
             raise HTTPException(
                 status_code=400,
-                detail="Household with this code already exists",
+                detail="Hộ gia đình với mã này đã tồn tại",
             )
 
         household = self.repository.create_household(household_in=household_in)
@@ -49,14 +49,14 @@ class HouseholdsService:
         """Get household by ID"""
         household = self.repository.get_household(household_id=household_id)
         if not household:
-            raise HTTPException(status_code=404, detail="Household not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
         return household
 
     def update_household(self, household_id: int, household_in: HouseholdUpdate) -> dict:
         """Update household"""
         household = self.repository.get_household(household_id=household_id)
         if not household:
-            raise HTTPException(status_code=404, detail="Household not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
 
         # Check if new code conflicts with existing household
         if household_in.code and household_in.code != household.code:
@@ -64,7 +64,7 @@ class HouseholdsService:
             if existing_household:
                 raise HTTPException(
                     status_code=400,
-                    detail="Household with this code already exists",
+                    detail="Hộ gia đình với mã này đã tồn tại",
                 )
 
         return self.repository.update_household(db_household=household, household_in=household_in)
@@ -73,18 +73,18 @@ class HouseholdsService:
         """Delete household"""
         household = self.repository.get_household(household_id=household_id)
         if not household:
-            raise HTTPException(status_code=404, detail="Household not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
 
         # Check if household has residents
         if household.residents:
             raise HTTPException(
                 status_code=400,
-                detail="Cannot delete household with residents. Please remove residents first.",
+                detail="Không thể xóa hộ gia đình có cư dân. Vui lòng xóa cư dân trước.",
             )
 
         success = self.repository.delete_household(household_id=household_id)
         if not success:
-            raise HTTPException(status_code=400, detail="Failed to delete household")
+            raise HTTPException(status_code=400, detail="Không thể xóa hộ gia đình")
 
         return Message(message="Household deleted successfully")
 
@@ -92,7 +92,7 @@ class HouseholdsService:
         """Search household by code"""
         household = self.repository.get_household_by_code(code=code)
         if not household:
-            raise HTTPException(status_code=404, detail="Household not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
         return household
 
     def get_my_household_profile(self, current_user: User) -> dict:
@@ -100,7 +100,7 @@ class HouseholdsService:
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
-                detail="Only residents can access household profile",
+                detail="Chỉ cư dân mới có thể truy cập thông tin hộ gia đình",
             )
 
         if not current_user.household_id:
@@ -111,6 +111,6 @@ class HouseholdsService:
 
         household = self.repository.get_household(household_id=current_user.household_id)
         if not household:
-            raise HTTPException(status_code=404, detail="Household not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
 
         return household

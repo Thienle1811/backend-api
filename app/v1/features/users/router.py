@@ -111,7 +111,7 @@ def read_user_by_id(
     if current_user.role != UserRole.ADMIN:
         raise HTTPException(
             status_code=403,
-            detail="The user doesn't have enough privileges",
+            detail="Người dùng không có đủ quyền hạn",
         )
     return user
 

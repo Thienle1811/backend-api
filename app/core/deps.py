@@ -35,11 +35,11 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
     except (InvalidTokenError, ValidationError):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Could not validate credentials",
+            detail="Không thể xác thực thông tin đăng nhập",
         )
     user = session.get(User, token_data.sub)
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
     return user
 
 
@@ -50,7 +50,7 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
     """Get current user and verify they are an admin"""
     if current_user.role != UserRole.ADMIN:
         raise HTTPException(
-            status_code=403, detail="The user doesn't have enough privileges"
+            status_code=403, detail="Người dùng không có đủ quyền hạn"
         )
     return current_user
 
@@ -61,7 +61,7 @@ def get_current_admin_user(session: SessionDep, token: TokenDep) -> User:
     user = get_current_user(session=session, token=token)
     if user.role != UserRole.ADMIN:
         raise HTTPException(
-            status_code=403, detail="The user doesn't have enough privileges"
+            status_code=403, detail="Người dùng không có đủ quyền hạn"
         )
     return user
 

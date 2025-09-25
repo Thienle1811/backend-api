@@ -34,7 +34,7 @@ class UsersService:
         if existing_user:
             raise HTTPException(
                 status_code=400,
-                detail="The user with this username already exists in the system.",
+                detail="Người dùng với tên đăng nhập này đã tồn tại trong hệ thống.",
             )
 
         return self.repository.create_user(user_create=user_create)
@@ -45,7 +45,7 @@ class UsersService:
         if not user:
             raise HTTPException(
                 status_code=404,
-                detail="The user with this id does not exist in the system",
+                detail="Người dùng với id này không tồn tại trong hệ thống",
             )
         return user
 
@@ -55,7 +55,7 @@ class UsersService:
         if not db_user:
             raise HTTPException(
                 status_code=404,
-                detail="The user with this id does not exist in the system",
+                detail="Người dùng với id này không tồn tại trong hệ thống",
             )
 
         # Check username uniqueness if updating username
@@ -65,7 +65,7 @@ class UsersService:
             )
             if existing_user and existing_user.user_id != user_id:
                 raise HTTPException(
-                    status_code=409, detail="User with this username already exists"
+                    status_code=409, detail="Người dùng với tên đăng nhập này đã tồn tại"
                 )
 
         return self.repository.update_user(db_user=db_user, user_in=user_in)
@@ -74,16 +74,16 @@ class UsersService:
         """Delete user"""
         user = self.repository.get_user_by_id(user_id=user_id)
         if not user:
-            raise HTTPException(status_code=404, detail="User not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
 
         if user == current_user:
             raise HTTPException(
-                status_code=403, detail="Users are not allowed to delete themselves"
+                status_code=403, detail="Người dùng không được phép xóa chính mình"
             )
 
         success = self.repository.delete_user(user_id=user_id)
         if not success:
-            raise HTTPException(status_code=400, detail="Failed to delete user")
+            raise HTTPException(status_code=400, detail="Không thể xóa người dùng")
 
         return Message(message="User deleted successfully")
 
@@ -96,7 +96,7 @@ class UsersService:
             )
             if existing_user and existing_user.user_id != current_user.user_id:
                 raise HTTPException(
-                    status_code=409, detail="User with this username already exists"
+                    status_code=409, detail="Người dùng với tên đăng nhập này đã tồn tại"
                 )
 
         user_data = user_in.model_dump(exclude_unset=True)
@@ -115,7 +115,7 @@ class UsersService:
         ):
             raise HTTPException(
                 status_code=400,
-                detail="Incorrect password or new password cannot be the same as current",
+                detail="Mật khẩu không đúng hoặc mật khẩu mới không thể giống mật khẩu hiện tại",
             )
 
         return Message(message="Password updated successfully")
@@ -125,7 +125,7 @@ class UsersService:
         if current_user.role == UserRole.ADMIN:
             raise HTTPException(
                 status_code=403,
-                detail="Admin users are not allowed to delete themselves",
+                detail="Người dùng quản trị không được phép xóa chính mình",
             )
 
         self.repository.session.delete(current_user)

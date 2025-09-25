@@ -45,7 +45,7 @@ class AuditLogsPublic(SQLModel):
 class AuditLog(AuditLogBase, table=True):
     __tablename__ = "audit_log"
 
-    audit_id: int = Field(primary_key=True)
+    audit_id: int = Field(primary_key=True, default=None)
     actor_user_id: int = Field(foreign_key="users.user_id")
     at: datetime = Field(default_factory=datetime.now)
 

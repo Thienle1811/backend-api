@@ -46,7 +46,7 @@ class NoticesPublic(SQLModel):
 class Notice(NoticeBase, table=True):
     __tablename__ = "notice"
     
-    notice_id: int = Field(primary_key=True)
+    notice_id: int = Field(primary_key=True, default=None)
     created_by_user_id: int = Field(foreign_key="users.user_id")
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

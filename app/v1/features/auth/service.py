@@ -25,7 +25,7 @@ class AuthService:
         user = self.repository.authenticate(username=username, password=password)
         if not user:
             raise HTTPException(
-                status_code=400, detail="Incorrect username or password"
+                status_code=400, detail="Tên đăng nhập hoặc mật khẩu không đúng"
             )
 
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -42,7 +42,7 @@ class AuthService:
         if not user:
             raise HTTPException(
                 status_code=404,
-                detail="The user with this username does not exist in the system.",
+                detail="Người dùng với tên đăng nhập này không tồn tại trong hệ thống.",
             )
 
         password_reset_token = generate_password_reset_token(username=username)
@@ -52,13 +52,13 @@ class AuthService:
         """Reset password using token"""
         username = verify_password_reset_token(token=body.token)
         if not username:
-            raise HTTPException(status_code=400, detail="Invalid token")
+            raise HTTPException(status_code=400, detail="Token không hợp lệ")
 
         user = self.repository.get_user_by_username(username=username)
         if not user:
             raise HTTPException(
                 status_code=404,
-                detail="The user with this username does not exist in the system.",
+                detail="Người dùng với tên đăng nhập này không tồn tại trong hệ thống.",
             )
 
         hashed_password = get_password_hash(password=body.new_password)

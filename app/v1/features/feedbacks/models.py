@@ -32,7 +32,7 @@ class FeedbackCategoryPublic(FeedbackCategoryBase):
 class FeedbackCategory(FeedbackCategoryBase, table=True):
     __tablename__ = "feedback_category"
     
-    category_id: int = Field(primary_key=True)
+    category_id: int = Field(primary_key=True, default=None)
     feedbacks: list["Feedback"] = Relationship(back_populates="category")
 
 
@@ -59,7 +59,7 @@ class FeedbackStatusPublic(FeedbackStatusBase):
 class FeedbackStatus(FeedbackStatusBase, table=True):
     __tablename__ = "feedback_status"
     
-    status_id: int = Field(primary_key=True)
+    status_id: int = Field(primary_key=True, default=None)
     feedbacks: list["Feedback"] = Relationship(back_populates="status")
 
 
@@ -107,7 +107,7 @@ class FeedbacksPublic(SQLModel):
 class Feedback(FeedbackBase, table=True):
     __tablename__ = "feedback"
     
-    feedback_id: int = Field(primary_key=True)
+    feedback_id: int = Field(primary_key=True, default=None)
     household_id: int = Field(foreign_key="households.household_id")
     category_id: int = Field(foreign_key="feedback_category.category_id")
     status_id: int = Field(foreign_key="feedback_status.status_id")
@@ -155,7 +155,7 @@ class FeedbackAttachmentPublic(FeedbackAttachmentBase):
 class FeedbackAttachment(FeedbackAttachmentBase, table=True):
     __tablename__ = "feedback_attachment"
     
-    attachment_id: int = Field(primary_key=True)
+    attachment_id: int = Field(primary_key=True, default=None)
     feedback_id: int = Field(foreign_key="feedback.feedback_id")
     created_at: datetime = Field(default_factory=datetime.now)
 

@@ -53,7 +53,7 @@ class UsersPublic(SQLModel):
 class User(UserBase, table=True):
     __tablename__ = "users"
     
-    user_id: int = Field(primary_key=True)
+    user_id: int = Field(primary_key=True, default=None)
     password_hash: str = Field(max_length=255)
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)

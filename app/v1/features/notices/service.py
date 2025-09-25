@@ -36,14 +36,14 @@ class NoticesService:
         """Get notice by ID for admin"""
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
         return notice
 
     def update_notice(self, notice_id: int, notice_in: NoticeUpdate) -> dict:
         """Update notice"""
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         return self.repository.update_notice(db_notice=notice, notice_in=notice_in)
 
@@ -51,11 +51,11 @@ class NoticesService:
         """Delete notice"""
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         success = self.repository.delete_notice(notice_id=notice_id)
         if not success:
-            raise HTTPException(status_code=400, detail="Failed to delete notice")
+            raise HTTPException(status_code=400, detail="Không thể xóa thông báo")
 
         return Message(message="Notice deleted successfully")
 
@@ -64,7 +64,7 @@ class NoticesService:
         # Verify notice exists
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         # Set notice_id from URL
         target_data = target_in.model_dump()
@@ -87,7 +87,7 @@ class NoticesService:
         # Verify notice exists
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         # Get all active households
         households = self.repository.session.exec(
@@ -118,13 +118,13 @@ class NoticesService:
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
-                detail="Only residents can access notices",
+                detail="Chỉ cư dân mới có thể truy cập thông báo",
             )
 
         if not current_user.household_id:
             raise HTTPException(
                 status_code=404,
-                detail="No household associated with this user",
+                detail="Không có hộ gia đình nào được liên kết với người dùng này",
             )
 
         notices, count = self.repository.get_notices_for_household(
@@ -137,19 +137,19 @@ class NoticesService:
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
-                detail="Only residents can access notices",
+                detail="Chỉ cư dân mới có thể truy cập thông báo",
             )
 
         if not current_user.household_id:
             raise HTTPException(
                 status_code=404,
-                detail="No household associated with this user",
+                detail="Không có hộ gia đình nào được liên kết với người dùng này",
             )
 
         # Verify notice exists and is targeted to user's household
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         # Check if notice is targeted to user's household
         if not self.repository.is_notice_targeted_to_household(
@@ -157,7 +157,7 @@ class NoticesService:
         ):
             raise HTTPException(
                 status_code=403,
-                detail="Notice not targeted to your household",
+                detail="Thông báo không được gửi đến hộ gia đình của bạn",
             )
 
         return notice
@@ -167,13 +167,13 @@ class NoticesService:
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
-                detail="Only residents can mark notices as read",
+                detail="Chỉ cư dân mới có thể đánh dấu thông báo đã đọc",
             )
 
         if not current_user.household_id:
             raise HTTPException(
                 status_code=404,
-                detail="No household associated with this user",
+                detail="Không có hộ gia đình nào được liên kết với người dùng này",
             )
 
         success = self.repository.mark_notice_as_read(
@@ -183,7 +183,7 @@ class NoticesService:
         if not success:
             raise HTTPException(
                 status_code=404,
-                detail="Notice not found or not targeted to your household",
+                detail="Không tìm thấy thông báo hoặc thông báo không được gửi đến hộ gia đình của bạn",
             )
 
         return Message(message="Notice marked as read")
@@ -193,6 +193,6 @@ class NoticesService:
         # Verify notice exists
         notice = self.repository.get_notice(notice_id=notice_id)
         if not notice:
-            raise HTTPException(status_code=404, detail="Notice not found")
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         return self.repository.get_notice_statistics(notice_id=notice_id)

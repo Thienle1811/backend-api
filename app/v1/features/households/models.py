@@ -65,7 +65,7 @@ class HouseholdsPublic(SQLModel):
 class Household(HouseholdBase, table=True):
     __tablename__ = "households"
     
-    household_id: int = Field(primary_key=True)
+    household_id: int = Field(primary_key=True, default=None)
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
 
