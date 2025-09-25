@@ -14,6 +14,7 @@ from app.v1.features.feedbacks.schemas import (
     FeedbackStatusUpdate,
     FeedbacksPublic,
     FeedbackCategoryCreate,
+    FeedbackCategoryUpdate,
     FeedbackCategoryPublic,
     FeedbackStatusCreate,
     FeedbackStatusPublic,
@@ -185,6 +186,41 @@ class FeedbacksService:
     def create_feedback_category(self, category_in: FeedbackCategoryCreate) -> FeedbackCategoryPublic:
         """Create feedback category"""
         return self.repository.create_feedback_category(category_in=category_in)
+
+    def update_feedback_category(self, category_id: int, category_in: FeedbackCategoryUpdate, current_user: User) -> dict:
+        """Update feedback category"""
+        # Only admins can update categories
+        if current_user.role != UserRole.ADMIN:
+            raise HTTPException(
+                status_code=403,
+                detail="Chỉ quản trị viên mới có thể cập nhật danh mục phản hồi",
+            )
+
+        category = self.repository.get_feedback_category(category_id=category_id)
+        if not category:
+            raise HTTPException(status_code=404, detail="Không tìm thấy danh mục phản hồi")
+
+        # Check if new name conflicts with existing category (if name is being updated)
+        if category_in.name and category_in.name != category.name:
+            existing_category = self.repository.get_feedback_category_by_name(category_in.name)
+            if existing_category:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Tên danh mục đã tồn tại"
+                )
+
+        # Update the category
+        update_data = category_in.model_dump(exclude_unset=True)
+        for field, value in update_data.items():
+            setattr(category, field, value)
+        
+        category.updated_at = datetime.utcnow()
+        
+        self.repository.session.add(category)
+        self.repository.session.commit()
+        self.repository.session.refresh(category)
+        
+        return category
 
     # Status methods
     def get_feedback_statuses(self) -> list[FeedbackStatusPublic]:

@@ -118,6 +118,11 @@ class FeedbacksRepository:
         """Get feedback category by ID"""
         return self.session.get(FeedbackCategory, category_id)
 
+    def get_feedback_category_by_name(self, name: str) -> Optional[FeedbackCategory]:
+        """Get feedback category by name"""
+        statement = select(FeedbackCategory).where(FeedbackCategory.name == name)
+        return self.session.exec(statement).first()
+
     def create_feedback_status(self, status_in: FeedbackStatusCreate) -> FeedbackStatus:
         """Create feedback status"""
         db_status = FeedbackStatus.model_validate(status_in)

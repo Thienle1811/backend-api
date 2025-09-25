@@ -142,13 +142,13 @@ def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
     logger.info("📝 Creating feedback categories...")
     
     categories_data = [
-        {"name": "Maintenance", "description": "General maintenance requests"},
-        {"name": "Plumbing", "description": "Plumbing issues and repairs"},
-        {"name": "Electrical", "description": "Electrical problems and repairs"},
-        {"name": "Security", "description": "Security concerns and issues"},
-        {"name": "Cleaning", "description": "Cleaning and sanitation requests"},
-        {"name": "Noise", "description": "Noise complaints"},
-        {"name": "Other", "description": "Other miscellaneous issues"}
+        {"name": "Bảo trìtrì", "description": "Yêu cầu bảo trì chung"},
+        {"name": "Hệ thống nước", "description": "Vấn đề và sửa chữa hệ thống nước"},
+        {"name": "Hệ thống điện", "description": "Vấn đề và sửa chữa điện"},
+        {"name": "An ninh", "description": "Vấn đề và mối quan tâm về an ninh"},
+        {"name": "Vệ sinh", "description": "Yêu cầu vệ sinh và làm sạch"},
+        {"name": "Tiếng ồn", "description": "Khiếu nại về tiếng ồn"},
+        {"name": "Khác", "description": "Các vấn đề khác"}
     ]
     
     created_categories = []

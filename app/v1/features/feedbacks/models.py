@@ -19,10 +19,16 @@ if TYPE_CHECKING:
 
 class FeedbackCategoryBase(SQLModel):
     name: str = Field(unique=True, max_length=64)
+    description: Optional[str] = Field(default=None, max_length=255)
 
 
 class FeedbackCategoryCreate(FeedbackCategoryBase):
     pass
+
+
+class FeedbackCategoryUpdate(SQLModel):
+    name: Optional[str] = Field(default=None, max_length=64)
+    description: Optional[str] = Field(default=None, max_length=255)
 
 
 class FeedbackCategoryPublic(FeedbackCategoryBase):
@@ -33,6 +39,8 @@ class FeedbackCategory(FeedbackCategoryBase, table=True):
     __tablename__ = "feedback_category"
     
     category_id: int = Field(primary_key=True, default=None)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
     feedbacks: list["Feedback"] = Relationship(back_populates="category")
 
 

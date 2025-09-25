@@ -14,6 +14,7 @@ from app.v1.features.feedbacks.schemas import (
     FeedbackUpdate,
     FeedbackStatusUpdate,
     FeedbackCategoryCreate,
+    FeedbackCategoryUpdate,
     FeedbackCategoryPublic,
     FeedbackStatusCreate,
     FeedbackStatusPublic,
@@ -51,6 +52,22 @@ def create_feedback_category(
     Admin only.
     """
     return feedbacks_service.create_feedback_category(category_in=category_in)
+
+
+@router.patch("/categories/{category_id}", response_model=FeedbackCategoryPublic)
+def update_feedback_category(
+    category_id: int,
+    category_in: FeedbackCategoryUpdate,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Update feedback category.
+    Admin only.
+    """
+    return feedbacks_service.update_feedback_category(
+        category_id=category_id, category_in=category_in, current_user=current_user
+    )
 
 
 # =============================================================================
