@@ -265,6 +265,39 @@ class FeedbacksService:
         """Create feedback status"""
         return self.repository.create_feedback_status(status_in=status_in)
 
+    def delete_feedback_status(self, status_id: int, current_user: User) -> Message:
+        """Delete feedback status"""
+        # Only admins can delete statuses
+        if current_user.role != UserRole.ADMIN:
+            raise HTTPException(
+                status_code=403,
+                detail="Chỉ quản trị viên mới có thể xóa trạng thái phản hồi",
+            )
+
+        status = self.repository.get_feedback_status(status_id=status_id)
+        if not status:
+            raise HTTPException(status_code=404, detail="Không tìm thấy trạng thái phản hồi")
+
+        # Check if status is being used by any feedbacks
+        from sqlmodel import select, func
+        from app.v1.features.feedbacks.models import Feedback
+        
+        feedback_count = self.repository.session.exec(
+            select(func.count()).select_from(Feedback).where(Feedback.status_id == status_id)
+        ).one()
+        
+        if feedback_count > 0:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Không thể xóa trạng thái này vì có {feedback_count} phản hồi đang sử dụng"
+            )
+
+        success = self.repository.delete_feedback_status(status_id=status_id)
+        if not success:
+            raise HTTPException(status_code=400, detail="Không thể xóa trạng thái phản hồi")
+
+        return Message(message="Trạng thái phản hồi đã được xóa thành công")
+
     def update_feedback_status(self, feedback_id: int, status_in: FeedbackStatusUpdate, current_user: User) -> dict:
         """Update feedback status"""
         feedback = self.repository.get_feedback(feedback_id=feedback_id)

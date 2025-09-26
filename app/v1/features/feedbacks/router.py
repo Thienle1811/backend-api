@@ -115,6 +115,21 @@ def create_feedback_status(
     return feedbacks_service.create_feedback_status(status_in=status_in)
 
 
+@router.delete("/statuses/{status_id}", response_model=Message)
+def delete_feedback_status(
+    status_id: int,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Delete feedback status.
+    Admin only.
+    """
+    return feedbacks_service.delete_feedback_status(
+        status_id=status_id, current_user=current_user
+    )
+
+
 # =============================================================================
 # FEEDBACKS
 # =============================================================================

@@ -262,6 +262,13 @@ Create feedback status
 - **Response**: Created status information
 - **Authentication**: Required (Admin only)
 
+#### `DELETE /api/v1/feedbacks/statuses/{status_id}`
+Delete feedback status
+- **Path**: `status_id` (int)
+- **Response**: Success message
+- **Authentication**: Required (Admin only)
+- **Note**: Cannot delete statuses that are being used by feedbacks
+
 #### `PATCH /api/v1/feedbacks/{feedback_id}/status`
 Update feedback status
 - **Path**: `feedback_id` (int)

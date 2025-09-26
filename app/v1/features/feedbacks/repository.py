@@ -148,3 +148,12 @@ class FeedbacksRepository:
     def get_feedback_status(self, status_id: int) -> Optional[FeedbackStatus]:
         """Get feedback status by ID"""
         return self.session.get(FeedbackStatus, status_id)
+
+    def delete_feedback_status(self, status_id: int) -> bool:
+        """Delete feedback status"""
+        status = self.session.get(FeedbackStatus, status_id)
+        if not status:
+            return False
+        self.session.delete(status)
+        self.session.commit()
+        return True
