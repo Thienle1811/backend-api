@@ -63,18 +63,58 @@ Complete REST API for apartment management system with role-based access control
 
 ---
 
+## **🏢 Building Management Endpoints**
+
+### **GET** `/buildings/`
+- **Description**: List buildings with filtering
+- **Access**: Admin only
+- **Query**: `skip`, `limit`, `is_active`
+- **Response**: `{"data": [...], "count": int}`
+
+### **POST** `/buildings/`
+- **Description**: Create new building
+- **Access**: Admin only
+- **Body**: `{"name": "string", "address": "string", "description": "string", "total_floors": int, "total_units_per_floor": int, "is_active": bool}`
+
+### **GET** `/buildings/{building_id}`
+- **Description**: Get building by ID
+- **Access**: Admin only
+- **Response**: Building details with household count
+
+### **PATCH** `/buildings/{building_id}`
+- **Description**: Update building
+- **Access**: Admin only
+- **Body**: Partial building data
+
+### **DELETE** `/buildings/{building_id}`
+- **Description**: Delete building
+- **Access**: Admin only
+- **Response**: `{"message": "Tòa nhà đã được xóa thành công"}`
+
+### **PATCH** `/buildings/{building_id}/floor-plan`
+- **Description**: Update building floor plan configuration
+- **Access**: Admin only
+- **Body**: `{"floor_plan_config": {"floors": {...}, "building_layout": {...}}}`
+
+### **GET** `/buildings/{building_id}/floor-plan`
+- **Description**: Get building floor plan configuration
+- **Access**: Admin only
+- **Response**: `{"building_id": int, "building_name": "string", "floor_plan_config": {...}}`
+
+---
+
 ## **🏠 Household Management Endpoints**
 
 ### **GET** `/households/`
 - **Description**: List households with filtering
 - **Access**: Admin only
-- **Query**: `skip`, `limit`, `building`, `status`
+- **Query**: `skip`, `limit`, `building`, `building_id`, `status`
 - **Response**: `{"data": [...], "count": int}`
 
 ### **POST** `/households/`
 - **Description**: Create new household
 - **Access**: Admin only
-- **Body**: `{"code": "A-01-01", "building": "A", "floor": 1, "unit": "01", "head_name": "string", "phone": "string", "status": "active|vacant"}`
+- **Body**: `{"code": "A-01-01", "building": "A", "floor": 1, "unit": "01", "head_name": "string", "phone": "string", "status": "active|vacant", "building_id": int}`
 
 ### **GET** `/households/{household_id}`
 - **Description**: Get household by ID
@@ -243,8 +283,9 @@ Complete REST API for apartment management system with role-based access control
 
 ### **Desktop Admin Features (D-XX)**
 - **D-01 Dashboard**: `/feedbacks/admin/dashboard/stats`
-- **D-02 Feedback Management**: `/feedbacks/` (GET, PATCH)
-- **D-03 Household Management**: `/households/` (CRUD)
+- **D-02 Building Management**: `/buildings/` (CRUD + floor-plan)
+- **D-03 Feedback Management**: `/feedbacks/` (GET, PATCH)
+- **D-04 Household Management**: `/households/` (CRUD)
 - **D-05 Notice Management**: `/notices/admin/` (CRUD)
 
 ### **Mobile Resident Features (M-XX)**
@@ -276,18 +317,33 @@ Complete REST API for apartment management system with role-based access control
 
 ## **🚀 Usage Examples**
 
-### **Admin Login & Create Household**
+### **Admin Login & Create Building**
 ```bash
 # Login
 curl -X POST "http://localhost:8000/api/v1/login/access-token" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "username=admin&password=admin123"
 
-# Create household
+# Create building
+curl -X POST "http://localhost:8000/api/v1/buildings/" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Tòa A - Chung cư Trung Nguyên", "address": "123 Đường ABC, Quận 1, TP.HCM", "total_floors": 20, "total_units_per_floor": 4, "is_active": true}'
+
+# Update floor plan
+curl -X PATCH "http://localhost:8000/api/v1/buildings/1/floor-plan" \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"floor_plan_config": {"floors": {"1": {"name": "Tầng 1", "units": {"101": {"type": "apartment", "area": 85.5}}}}}}'
+```
+
+### **Admin Create Household with Building**
+```bash
+# Create household linked to building
 curl -X POST "http://localhost:8000/api/v1/households/" \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
-  -d '{"code": "A-01-01", "building": "A", "floor": 1, "unit": "01", "head_name": "John Doe", "phone": "0123456789"}'
+  -d '{"code": "A-01-01", "building": "A", "floor": 1, "unit": "01", "head_name": "John Doe", "phone": "0123456789", "building_id": 1}'
 ```
 
 ### **Resident Login & Send Feedback**
@@ -321,11 +377,13 @@ curl -X POST "http://localhost:8000/api/v1/notices/admin/1/broadcast" \
 
 ## **📈 Next Steps**
 
-1. **Database Migration**: Run `alembic upgrade head`
-2. **Initial Data**: Create default categories and statuses
-3. **File Upload**: Implement attachment system for feedback
-4. **CSV Export**: Add export functionality for reports
-5. **Real-time**: WebSocket for live updates
-6. **Testing**: Comprehensive API testing
+1. **Database Migration**: Run `alembic upgrade head` ✅ **COMPLETED**
+2. **Building Management**: Multi-building support with floor plans ✅ **COMPLETED**
+3. **Initial Data**: Create default buildings, households, categories and statuses ✅ **COMPLETED**
+4. **File Upload**: Implement attachment system for feedback
+5. **CSV Export**: Add export functionality for reports
+6. **Real-time**: WebSocket for live updates
+7. **Testing**: Comprehensive API testing
+8. **Frontend Integration**: Desktop and Mobile app development
 
-The API is now ready for frontend integration! 🎉
+The API now supports **multi-building apartment management** with **floor plan visualization**! 🎉

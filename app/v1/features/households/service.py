@@ -24,11 +24,12 @@ class HouseholdsService:
         skip: int = 0,
         limit: int = 100,
         building: Optional[str] = None,
+        building_id: Optional[int] = None,
         status: Optional[str] = None,
     ) -> HouseholdsPublic:
         """Get households with optional filtering"""
         households, count = self.repository.get_households(
-            skip=skip, limit=limit, building=building, status=status
+            skip=skip, limit=limit, building=building, building_id=building_id, status=status
         )
         return HouseholdsPublic(data=households, count=count)
 

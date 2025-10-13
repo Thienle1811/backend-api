@@ -3,7 +3,7 @@ Notices Router - API Routes
 """
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 
 from app.core.deps import CurrentAdminUser, CurrentUser
 from app.v1.features.notices.dependencies import get_notices_service

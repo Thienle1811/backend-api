@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 # Import all models for SQLModel metadata registration
 from app.v1.features.auth.models import User
 from app.v1.features.households.models import Household
+from app.v1.features.buildings.models import Building
 from app.v1.features.feedbacks.models import (
     Feedback,
     FeedbackCategory,

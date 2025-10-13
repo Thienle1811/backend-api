@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from app.v1.features.auth.models import User
     from app.v1.features.feedbacks.models import Feedback
     from app.v1.features.notices.models import NotificationTarget
+    from app.v1.features.buildings.models import Building
 
 
 # =============================================================================
@@ -36,7 +37,7 @@ class HouseholdBase(SQLModel):
 
 
 class HouseholdCreate(HouseholdBase):
-    pass
+    building_id: int = Field(description="ID of the building this household belongs to")
 
 
 class HouseholdUpdate(SQLModel):
@@ -49,10 +50,13 @@ class HouseholdUpdate(SQLModel):
     cccd: Optional[str] = Field(default=None, max_length=32)
     status: Optional[HouseholdStatus] = None
     note: Optional[str] = None
+    building_id: Optional[int] = Field(default=None, description="ID of the building")
 
 
 class HouseholdPublic(HouseholdBase):
     household_id: int
+    building_id: int
+    building_name: Optional[str] = Field(default=None, description="Name of the building")
     created_at: datetime
     updated_at: datetime
 
@@ -66,10 +70,12 @@ class Household(HouseholdBase, table=True):
     __tablename__ = "households"
     
     household_id: int = Field(primary_key=True, default=None)
+    building_id: int = Field(foreign_key="buildings.building_id", description="ID of the building")
     created_at: datetime = Field(default_factory=datetime.now)
     updated_at: datetime = Field(default_factory=datetime.now)
 
     # Relationships
+    building: "Building" = Relationship(back_populates="households")
     residents: list["User"] = Relationship(back_populates="household")
     feedbacks: list["Feedback"] = Relationship(back_populates="household")
     notification_targets: list["NotificationTarget"] = Relationship(

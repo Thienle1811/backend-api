@@ -13,7 +13,8 @@ config = context.config
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
-fileConfig(config.config_file_name, logger=logger)
+if config.config_file_name is not None:
+    fileConfig(config.config_file_name)
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -26,6 +27,7 @@ from app.core.config import settings
 # Import all models for SQLModel metadata
 from app.v1.features.auth.models import User
 from app.v1.features.households.models import Household
+from app.v1.features.buildings.models import Building
 from app.v1.features.feedbacks.models import (
     Feedback,
     FeedbackCategory,
@@ -36,17 +38,6 @@ from app.v1.features.notices.models import Notice, NotificationTarget  # noqa: F
 from app.v1.features.audit.models import AuditLog
 
 target_metadata = SQLModel.metadata
-
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
-logger.info(f"Target metadata: {target_metadata}")
-logger.info(f"Settings: {settings}")
-logger.info(f"Config: {config}")
-logger.info(f"Context: {context}")
-logger.info(f"Engine from config: {engine_from_config}")
-logger.info(f"Pool: {pool}")
 
 
 def get_url():

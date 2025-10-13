@@ -34,6 +34,7 @@ class HouseholdsRepository:
         skip: int = 0,
         limit: int = 100,
         building: Optional[str] = None,
+        building_id: Optional[int] = None,
         status: Optional[str] = None,
     ) -> Tuple[list[Household], int]:
         """Get households with optional filtering"""
@@ -43,6 +44,10 @@ class HouseholdsRepository:
         if building:
             statement = statement.where(Household.building == building)
             count_statement = count_statement.where(Household.building == building)
+
+        if building_id:
+            statement = statement.where(Household.building_id == building_id)
+            count_statement = count_statement.where(Household.building_id == building_id)
 
         if status:
             statement = statement.where(Household.status == status)

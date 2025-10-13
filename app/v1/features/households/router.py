@@ -25,6 +25,7 @@ def read_households(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     building: str | None = Query(None, description="Filter by building/block"),
+    building_id: int | None = Query(None, description="Filter by building ID"),
     status: str | None = Query(None, description="Filter by status (active/vacant)"),
     households_service: HouseholdsService = Depends(get_households_service),
 ) -> Any:
@@ -33,7 +34,7 @@ def read_households(
     Admin only.
     """
     return households_service.get_households(
-        skip=skip, limit=limit, building=building, status=status
+        skip=skip, limit=limit, building=building, building_id=building_id, status=status
     )
 
 

@@ -19,6 +19,7 @@ from app.core.database import engine  # noqa: E402
 from app.core.models import UserRole  # noqa: E402
 from app.core.security import get_password_hash  # noqa: E402
 from app.v1.features.auth.models import User  # noqa: E402
+from app.v1.features.buildings.models import Building  # noqa: E402
 from app.v1.features.households.models import Household, HouseholdStatus  # noqa: E402
 from app.v1.features.feedbacks.models import (  # noqa: E402
     FeedbackCategory, 
@@ -66,7 +67,65 @@ def create_root_admin_user(session: Session) -> User:
     return db_user
 
 
-def create_sample_households(session: Session) -> list[Household]:
+def create_sample_buildings(session: Session) -> list[Building]:
+    """Create sample buildings for testing"""
+    logger.info("🏢 Creating sample buildings...")
+    
+    sample_buildings = [
+        {
+            "name": "Tòa A - Chung cư Trung Nguyên",
+            "address": "123 Đường ABC, Quận 1, TP.HCM",
+            "description": "Tòa nhà chung cư cao cấp với đầy đủ tiện ích",
+            "total_floors": 20,
+            "total_units_per_floor": 4,
+            "is_active": True,
+            "floor_plan_config": '{"floors": {"1": {"name": "Tầng 1", "units": {"101": {"type": "apartment", "area": 85.5}, "102": {"type": "apartment", "area": 75.0}, "103": {"type": "apartment", "area": 90.0}, "104": {"type": "apartment", "area": 80.0}}}}}}'
+        },
+        {
+            "name": "Tòa B - Chung cư Trung Nguyên", 
+            "address": "123 Đường ABC, Quận 1, TP.HCM",
+            "description": "Tòa nhà chung cư cao cấp với đầy đủ tiện ích",
+            "total_floors": 18,
+            "total_units_per_floor": 6,
+            "is_active": True,
+            "floor_plan_config": '{"floors": {"1": {"name": "Tầng 1", "units": {"101": {"type": "apartment", "area": 95.0}, "102": {"type": "apartment", "area": 85.0}, "103": {"type": "apartment", "area": 100.0}, "104": {"type": "apartment", "area": 90.0}, "105": {"type": "apartment", "area": 88.0}, "106": {"type": "apartment", "area": 92.0}}}}}}'
+        },
+        {
+            "name": "Tòa C - Chung cư Trung Nguyên",
+            "address": "123 Đường ABC, Quận 1, TP.HCM", 
+            "description": "Tòa nhà chung cư cao cấp với đầy đủ tiện ích",
+            "total_floors": 15,
+            "total_units_per_floor": 8,
+            "is_active": True,
+            "floor_plan_config": '{"floors": {"1": {"name": "Tầng 1", "units": {"101": {"type": "apartment", "area": 70.0}, "102": {"type": "apartment", "area": 75.0}, "103": {"type": "apartment", "area": 80.0}, "104": {"type": "apartment", "area": 85.0}, "105": {"type": "apartment", "area": 90.0}, "106": {"type": "apartment", "area": 95.0}, "107": {"type": "apartment", "area": 100.0}, "108": {"type": "apartment", "area": 105.0}}}}}}'
+        }
+    ]
+    
+    created_buildings = []
+    
+    for building_data in sample_buildings:
+        # Check if building already exists
+        statement = select(Building).where(Building.name == building_data["name"])
+        existing_building = session.exec(statement).first()
+        
+        if existing_building:
+            logger.info(f"✅ Building already exists: {building_data['name']}")
+            created_buildings.append(existing_building)
+            continue
+        
+        # Create building
+        db_building = Building(**building_data)
+        session.add(db_building)
+        session.commit()
+        session.refresh(db_building)
+        
+        logger.info(f"✅ Building created: {db_building.name}")
+        created_buildings.append(db_building)
+    
+    return created_buildings
+
+
+def create_sample_households(session: Session, buildings: list[Building]) -> list[Household]:
     """Create sample households for testing"""
     logger.info("🏠 Creating sample households...")
     
@@ -79,7 +138,8 @@ def create_sample_households(session: Session) -> list[Household]:
             "head_name": "John Doe",
             "phone": "123-456-7890",
             "status": HouseholdStatus.ACTIVE,
-            "note": "2-bedroom apartment"
+            "note": "2-bedroom apartment",
+            "building_id": buildings[0].building_id  # Tòa A
         },
         {
             "code": "A-102",
@@ -89,7 +149,8 @@ def create_sample_households(session: Session) -> list[Household]:
             "head_name": "Jane Smith",
             "phone": "098-765-4321",
             "status": HouseholdStatus.ACTIVE,
-            "note": "2-bedroom apartment"
+            "note": "2-bedroom apartment",
+            "building_id": buildings[0].building_id  # Tòa A
         },
         {
             "code": "B-201",
@@ -99,7 +160,8 @@ def create_sample_households(session: Session) -> list[Household]:
             "head_name": "Vacant",
             "phone": "",
             "status": HouseholdStatus.VACANT,
-            "note": "3-bedroom apartment"
+            "note": "3-bedroom apartment",
+            "building_id": buildings[1].building_id  # Tòa B
         },
         {
             "code": "B-202",
@@ -109,7 +171,8 @@ def create_sample_households(session: Session) -> list[Household]:
             "head_name": "Alice Johnson",
             "phone": "111-222-3333",
             "status": HouseholdStatus.ACTIVE,
-            "note": "3-bedroom apartment"
+            "note": "3-bedroom apartment",
+            "building_id": buildings[1].building_id  # Tòa B
         }
     ]
     
@@ -222,8 +285,11 @@ def create_initial_data():
             # Create root admin user
             admin_user = create_root_admin_user(session)
             
-            # Create sample households
-            households = create_sample_households(session)
+            # Create sample buildings first
+            buildings = create_sample_buildings(session)
+            
+            # Create sample households with building references
+            households = create_sample_households(session, buildings)
             
             # Create feedback categories
             categories = create_feedback_categories(session)
@@ -232,10 +298,11 @@ def create_initial_data():
             statuses = create_feedback_statuses(session)
             
             logger.info("✅ Initial data creation completed successfully!")
-            logger.info(f"📊 Created: 1 admin user, {len(households)} households, {len(categories)} categories, {len(statuses)} statuses")
+            logger.info(f"📊 Created: 1 admin user, {len(buildings)} buildings, {len(households)} households, {len(categories)} categories, {len(statuses)} statuses")
             
             return {
                 "admin_user": admin_user,
+                "buildings": buildings,
                 "households": households,
                 "categories": categories,
                 "statuses": statuses
