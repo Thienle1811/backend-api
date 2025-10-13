@@ -69,10 +69,10 @@ class Settings(BaseSettings):
                 port=self.POSTGRES_PORT,
                 path=self.POSTGRES_DB,
             )
-            print(f"🔗 Generated Database URI: {str(uri).replace(self.POSTGRES_PASSWORD, '***')}")
+            print(f"Generated Database URI: {str(uri).replace(self.POSTGRES_PASSWORD, '***')}")
             return uri
         except Exception as e:
-            print(f"❌ Failed to build database URI: {e}")
+            print(f"Failed to build database URI: {e}")
             print(f"   Host: {self.POSTGRES_SERVER}")
             print(f"   Port: {self.POSTGRES_PORT}")
             print(f"   User: {self.POSTGRES_USER}")

@@ -79,16 +79,6 @@ fastapi run app/main.py --reload
 - **Interactive API Docs**: http://localhost:8000/docs
 - **ReDoc Documentation**: http://localhost:8000/redoc
 
-## 🧪 Testing
-
-```bash
-# Run tests
-pytest
-
-# Run tests with coverage
-pytest --cov=app --cov-report=html
-```
-
 ## 🔑 Default Admin Account
 
 After running migrations, you'll have a default admin account:
@@ -123,16 +113,10 @@ After running migrations, you'll have a default admin account:
 
 ```bash
 # Format code
-ruff format .
+bash scripts/format.sh
 
 # Lint code
-ruff check .
-
-# Type checking
-mypy app/
-
-# Run all checks
-ruff check . && ruff format --check . && mypy app/
+bash scripts/lint.sh
 ```
 
 ## 🚨 Troubleshooting

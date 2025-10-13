@@ -1,39 +1,82 @@
-# FastAPI Project - Backend
+# Apartment Management Backend API
 
-## Requirements
+A comprehensive FastAPI backend for apartment management system with user management, household administration, feedback systems, and notice broadcasting.
 
-* [Docker](https://www.docker.com/).
-* [uv](https://docs.astral.sh/uv/) for Python package and environment management.
+## 📚 Documentation
 
-## Docker Compose
+All documentation is organized in the [`docs/`](./docs/) folder:
 
-Start the local development environment with Docker Compose following the guide in [../development.md](../development.md).
+- **[📖 Documentation Index](./docs/README.md)** - Complete documentation overview
+- **[🚀 Local Setup](./docs/SETUP_LOCAL.md)** - Development environment setup
+- **[🔧 API Reference](./docs/API_ENDPOINTS.md)** - Complete API endpoints
+- **[🏗️ Database Design](./docs/README_DATABASE_DESIGN.md)** - Database schema
+- **[🚂 Deployment](./docs/RAILWAY_DEPLOYMENT.md)** - Railway deployment guide
 
-## General Workflow
+## Quick Start
 
-By default, the dependencies are managed with [uv](https://docs.astral.sh/uv/), go there and install it.
+### Prerequisites
+- Python 3.10+
+- PostgreSQL database
+- [uv](https://docs.astral.sh/uv/) package manager
 
-From `./backend/` you can install all the dependencies with:
+### Installation
+```bash
+# Install dependencies
+uv sync
 
-```console
-$ uv sync
+# Activate virtual environment
+source .venv/bin/activate  # Linux/Mac
+# or
+.venv\Scripts\activate     # Windows
+
+# Start development server
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Then you can activate the virtual environment with:
+### API Documentation
+Once running, visit:
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
 
-```console
-$ source .venv/bin/activate
+## Project Structure
+
+```
+app/
+├── core/           # Core functionality (config, database, security)
+├── v1/
+│   └── features/   # Feature modules
+│       ├── auth/    # Authentication & authorization
+│       ├── users/   # User management
+│       ├── households/ # Household management
+│       ├── feedbacks/  # Feedback system
+│       └── notices/    # Notice system
+└── main.py         # FastAPI application entry point
 ```
 
-Make sure your editor is using the correct Python virtual environment, with the interpreter at `backend/.venv/bin/python`.
+## Features
 
-Modify or add SQLModel models for data and SQL tables in `./backend/app/models.py`, API endpoints in `./backend/app/api/`, CRUD (Create, Read, Update, Delete) utils in `./backend/app/crud.py`.
+- 🔐 **Authentication**: JWT-based auth with role-based access control
+- 👥 **User Management**: Admin and resident user management
+- 🏠 **Household Management**: Apartment unit administration
+- 📝 **Feedback System**: Resident feedback submission and tracking
+- 📢 **Notice System**: Building-wide announcements
+- 🔍 **Audit Logging**: Activity tracking and logging
 
-## VS Code
+## Development
 
-There are already configurations in place to run the backend through the VS Code debugger, so that you can use breakpoints, pause and explore variables, etc.
+For detailed development setup and API documentation, see the [docs/](./docs/) folder.
 
-The setup is also already configured so you can run the tests through the VS Code Python tests tab.
+## Code Quality
+
+The project includes scripts for code formatting and linting:
+
+```bash
+# Format code
+bash scripts/format.sh
+
+# Lint code  
+bash scripts/lint.sh
+```
 
 ## Docker Compose Override
 
@@ -88,38 +131,6 @@ and then hit enter. That runs the live reloading server that auto reloads when i
 Nevertheless, if it doesn't detect a change but a syntax error, it will just stop with an error. But as the container is still alive and you are in a Bash session, you can quickly restart it after fixing the error, running the same command ("up arrow" and "Enter").
 
 ...this previous detail is what makes it useful to have the container alive doing nothing and then, in a Bash session, make it run the live reload server.
-
-## Backend tests
-
-To test the backend run:
-
-```console
-$ bash ./scripts/test.sh
-```
-
-The tests run with Pytest, modify and add tests to `./backend/tests/`.
-
-If you use GitHub Actions the tests will run automatically.
-
-### Test running stack
-
-If your stack is already up and you just want to run the tests, you can use:
-
-```bash
-docker compose exec backend bash scripts/tests-start.sh
-```
-
-That `/app/scripts/tests-start.sh` script just calls `pytest` after making sure that the rest of the stack is running. If you need to pass extra arguments to `pytest`, you can pass them to that command and they will be forwarded.
-
-For example, to stop on first error:
-
-```bash
-docker compose exec backend bash scripts/tests-start.sh -x
-```
-
-### Test Coverage
-
-When the tests are run, a file `htmlcov/index.html` is generated, you can open it in your browser to see the coverage of the tests.
 
 ## Migrations
 

@@ -21,7 +21,7 @@ from app.v1.features.notices.models import Notice, NotificationTarget  # noqa: F
 from app.v1.features.audit.models import AuditLog
 
 # Log database connection details
-logger.info("🔧 Database Configuration:")
+logger.info("Database Configuration:")
 logger.info(f"   Host: {settings.POSTGRES_SERVER}")
 logger.info(f"   Port: {settings.POSTGRES_PORT}")
 logger.info(f"   User: {settings.POSTGRES_USER}")
@@ -30,13 +30,13 @@ logger.info(f"   Password: {'*' * len(settings.POSTGRES_PASSWORD)}")
 
 # Create database engine
 database_uri = str(settings.SQLALCHEMY_DATABASE_URI)
-logger.info(f"🔗 Database URI: {database_uri.replace(settings.POSTGRES_PASSWORD, '***')}")
+logger.info(f"Database URI: {database_uri.replace(settings.POSTGRES_PASSWORD, '***')}")
 
 try:
     engine = create_engine(database_uri)
-    logger.info("✅ Database engine created successfully")
+    logger.info("Database engine created successfully")
 except Exception as e:
-    logger.error(f"❌ Failed to create database engine: {e}")
+    logger.error(f"Failed to create database engine: {e}")
     raise
 
 

@@ -7,13 +7,13 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.deps import CurrentAdminUser, CurrentUser
 from app.v1.features.households.dependencies import get_households_service
-from app.v1.features.households.schemas import (
+from app.v1.features.households.models import (
     HouseholdCreate,
     HouseholdPublic,
     HouseholdsPublic,
     HouseholdUpdate,
-    Message,
 )
+from app.core.models import Message
 from app.v1.features.households.service import HouseholdsService
 
 router = APIRouter(prefix="/households", tags=["households"])

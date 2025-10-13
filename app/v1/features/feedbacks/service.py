@@ -8,7 +8,7 @@ from fastapi import HTTPException
 
 from app.v1.features.auth.models import User, UserRole
 from app.v1.features.feedbacks.repository import FeedbacksRepository
-from app.v1.features.feedbacks.schemas import (
+from app.v1.features.feedbacks.models import (
     FeedbackCreate,
     FeedbackUpdate,
     FeedbackStatusUpdate,
@@ -18,8 +18,8 @@ from app.v1.features.feedbacks.schemas import (
     FeedbackCategoryPublic,
     FeedbackStatusCreate,
     FeedbackStatusPublic,
-    Message,
 )
+from app.core.models import Message
 
 
 class FeedbacksService:

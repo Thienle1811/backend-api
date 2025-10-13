@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.core.deps import CurrentAdminUser, CurrentUser
 from app.v1.features.feedbacks.dependencies import get_feedbacks_service
-from app.v1.features.feedbacks.schemas import (
+from app.v1.features.feedbacks.models import (
     FeedbackCreate,
     FeedbackPublic,
     FeedbacksPublic,
@@ -18,8 +18,8 @@ from app.v1.features.feedbacks.schemas import (
     FeedbackCategoryPublic,
     FeedbackStatusCreate,
     FeedbackStatusPublic,
-    Message,
 )
+from app.core.models import Message
 from app.v1.features.feedbacks.service import FeedbacksService
 
 router = APIRouter(prefix="/feedbacks", tags=["feedbacks"])

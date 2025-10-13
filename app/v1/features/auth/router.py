@@ -9,7 +9,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.core.deps import CurrentUser
 from app.v1.features.auth.dependencies import get_auth_service
-from app.v1.features.auth.schemas import Message, NewPassword, Token
+from app.v1.features.auth.models import Message, NewPassword, Token
 from app.v1.features.auth.service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["authentication"])

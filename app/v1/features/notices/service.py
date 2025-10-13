@@ -7,14 +7,14 @@ from fastapi import HTTPException
 
 from app.v1.features.auth.models import User, UserRole
 from app.v1.features.notices.repository import NoticesRepository
-from app.v1.features.notices.schemas import (
+from app.v1.features.notices.models import (
     NoticeCreate,
     NoticeUpdate,
     NoticesPublic,
     NotificationTargetCreate,
     NotificationTargetPublic,
-    Message,
 )
+from app.core.models import Message
 
 
 class NoticesService:

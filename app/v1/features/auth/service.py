@@ -13,7 +13,7 @@ from app.v1.features.auth.utils import (
     verify_password_reset_token,
 )
 from app.v1.features.auth.repository import AuthRepository
-from app.v1.features.auth.schemas import Token, Message, NewPassword
+from app.v1.features.auth.models import Token, Message, NewPassword
 
 
 class AuthService:

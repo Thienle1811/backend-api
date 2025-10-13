@@ -7,12 +7,12 @@ from fastapi import HTTPException
 
 from app.v1.features.auth.models import User, UserRole
 from app.v1.features.households.repository import HouseholdsRepository
-from app.v1.features.households.schemas import (
+from app.v1.features.households.models import (
     HouseholdCreate, 
     HouseholdUpdate, 
-    HouseholdsPublic, 
-    Message
+    HouseholdsPublic
 )
+from app.core.models import Message
 
 
 class HouseholdsService:

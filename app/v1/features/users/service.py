@@ -7,13 +7,13 @@ from fastapi import HTTPException
 from app.v1.features.auth.models import User
 from app.core.models import UserRole
 from app.v1.features.users.repository import UsersRepository
-from app.v1.features.users.schemas import (
+from app.v1.features.users.models import (
     UserCreate,
     UserUpdate,
     UsersPublic,
-    Message,
     UpdatePassword,
 )
+from app.core.models import Message
 
 
 class UsersService:

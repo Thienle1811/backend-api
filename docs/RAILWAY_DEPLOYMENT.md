@@ -106,7 +106,7 @@ railway shell
 uv run alembic upgrade head
 
 # Create initial data (optional)
-uv run python run_initial_data.py
+python app/initial_data.py
 ```
 
 ## 🔧 **Advanced Configuration**
@@ -180,7 +180,7 @@ railway logs --build
 # Common fixes:
 # - Ensure pyproject.toml has correct dependencies
 # - Check Python version compatibility
-# - Verify uv.lock is up to date
+# - Verify dependencies are properly specified
 ```
 
 #### **1.1. Cache Mount Format Error**

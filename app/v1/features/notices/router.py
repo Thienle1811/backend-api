@@ -7,15 +7,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.deps import CurrentAdminUser, CurrentUser
 from app.v1.features.notices.dependencies import get_notices_service
-from app.v1.features.notices.schemas import (
+from app.v1.features.notices.models import (
     NoticeCreate,
     NoticePublic,
     NoticesPublic,
     NoticeUpdate,
     NotificationTargetCreate,
     NotificationTargetPublic,
-    Message,
 )
+from app.core.models import Message
 from app.v1.features.notices.service import NoticesService
 
 router = APIRouter(prefix="/notices", tags=["notices"])
