@@ -207,19 +207,17 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             household_dict = household_create.model_dump()
             logger.info(f"📋 HouseholdCreate dict: {household_dict}")
             
-            # Remove any relationship fields that might cause conflicts
-            household_dict.pop('building', None)  # Remove the string field to avoid conflict with relationship
-            logger.info(f"🗑️ Removed 'building' field from dict")
+            # Keep the building field since it's required by the database NOT NULL constraint
+            # household_dict.pop('building', None)  # Don't remove - database requires it
+            logger.info(f"ℹ️ Keeping 'building' field as it's required by database")
             logger.info(f"📋 Final household dict: {household_dict}")
             
-            # Create household without the conflicting 'building' field - we'll use building_id only
-            logger.info(f"🏗️ Creating Household object without 'building' field...")
+            # Create household with all required fields including building
+            logger.info(f"🏗️ Creating Household object with all required fields...")
             db_household = Household(**household_dict)
             logger.info(f"✅ Household object created successfully")
             
-            # Skip setting the building field to avoid SQLModel conflict
-            # The building_id foreign key is sufficient for the relationship
-            logger.info(f"ℹ️ Skipping 'building' field to avoid SQLModel conflict - using building_id: {household_data['building_id']}")
+            logger.info(f"ℹ️ Using building field: {household_data['building']} and building_id: {household_data['building_id']}")
             
             logger.info(f"💾 Adding to session...")
             session.add(db_household)
