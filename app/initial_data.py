@@ -212,14 +212,14 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             logger.info(f"🗑️ Removed 'building' field from dict")
             logger.info(f"📋 Final household dict: {household_dict}")
             
-            logger.info(f"🏗️ Creating Household object...")
+            # Create household without the conflicting 'building' field - we'll use building_id only
+            logger.info(f"🏗️ Creating Household object without 'building' field...")
             db_household = Household(**household_dict)
             logger.info(f"✅ Household object created successfully")
             
-            # Manually set the building string field after creation
-            logger.info(f"🔧 Setting building field to: {household_data['building']}")
-            db_household.building = household_data["building"]
-            logger.info(f"✅ Building field set successfully")
+            # Skip setting the building field to avoid SQLModel conflict
+            # The building_id foreign key is sufficient for the relationship
+            logger.info(f"ℹ️ Skipping 'building' field to avoid SQLModel conflict - using building_id: {household_data['building_id']}")
             
             logger.info(f"💾 Adding to session...")
             session.add(db_household)
