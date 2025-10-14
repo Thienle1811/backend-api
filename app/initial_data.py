@@ -129,6 +129,10 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
     """Create sample households for testing"""
     logger.info("🏠 Creating sample households...")
     
+    # Get building IDs as integers
+    building_a_id = buildings[0].building_id if buildings else 1
+    building_b_id = buildings[1].building_id if len(buildings) > 1 else 2
+    
     sample_households = [
         {
             "code": "A-101",
@@ -139,7 +143,7 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             "phone": "123-456-7890",
             "status": HouseholdStatus.ACTIVE,
             "note": "2-bedroom apartment",
-            "building_id": buildings[0].building_id  # Tòa A
+            "building_id": building_a_id
         },
         {
             "code": "A-102",
@@ -150,7 +154,7 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             "phone": "098-765-4321",
             "status": HouseholdStatus.ACTIVE,
             "note": "2-bedroom apartment",
-            "building_id": buildings[0].building_id  # Tòa A
+            "building_id": building_a_id
         },
         {
             "code": "B-201",
@@ -161,7 +165,7 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             "phone": "",
             "status": HouseholdStatus.VACANT,
             "note": "3-bedroom apartment",
-            "building_id": buildings[1].building_id  # Tòa B
+            "building_id": building_b_id
         },
         {
             "code": "B-202",
@@ -172,7 +176,7 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             "phone": "111-222-3333",
             "status": HouseholdStatus.ACTIVE,
             "note": "3-bedroom apartment",
-            "building_id": buildings[1].building_id  # Tòa B
+            "building_id": building_b_id
         }
     ]
     
