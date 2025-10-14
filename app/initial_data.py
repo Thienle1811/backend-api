@@ -20,7 +20,7 @@ from app.core.models import UserRole  # noqa: E402
 from app.core.security import get_password_hash  # noqa: E402
 from app.v1.features.auth.models import User  # noqa: E402
 from app.v1.features.buildings.models import Building  # noqa: E402
-from app.v1.features.households.models import Household, HouseholdStatus  # noqa: E402
+from app.v1.features.households.models import Household, HouseholdCreate, HouseholdStatus  # noqa: E402
 from app.v1.features.feedbacks.models import (  # noqa: E402
     FeedbackCategory, 
     FeedbackStatus
@@ -192,8 +192,10 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             created_households.append(existing_household)
             continue
         
-        # Create household
-        db_household = Household(**household_data)
+        # Create household using HouseholdCreate to avoid relationship conflicts
+        logger.info(f"Creating household with data: {household_data}")
+        household_create = HouseholdCreate(**household_data)
+        db_household = Household.model_validate(household_create)
         session.add(db_household)
         session.commit()
         session.refresh(db_household)
