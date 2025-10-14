@@ -128,10 +128,12 @@ def create_sample_buildings(session: Session) -> list[Building]:
 def create_sample_households(session: Session, buildings: list[Building]) -> list[Household]:
     """Create sample households for testing"""
     logger.info("🏠 Creating sample households...")
+    logger.info(f"📊 Available buildings: {[{'id': b.building_id, 'name': b.name} for b in buildings]}")
     
     # Get building IDs as integers
     building_a_id = buildings[0].building_id if buildings else 1
     building_b_id = buildings[1].building_id if len(buildings) > 1 else 2
+    logger.info(f"🏢 Using building IDs - A: {building_a_id}, B: {building_b_id}")
     
     sample_households = [
         {
@@ -182,7 +184,9 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
     
     created_households = []
     
-    for household_data in sample_households:
+    for i, household_data in enumerate(sample_households):
+        logger.info(f"🔄 Processing household {i+1}/{len(sample_households)}: {household_data['code']}")
+        
         # Check if household already exists
         statement = select(Household).where(Household.code == household_data["code"])
         existing_household = session.exec(statement).first()
@@ -192,16 +196,53 @@ def create_sample_households(session: Session, buildings: list[Building]) -> lis
             created_households.append(existing_household)
             continue
         
-        # Create household using HouseholdCreate to avoid relationship conflicts
-        logger.info(f"Creating household with data: {household_data}")
-        household_create = HouseholdCreate(**household_data)
-        db_household = Household.model_validate(household_create)
-        session.add(db_household)
-        session.commit()
-        session.refresh(db_household)
-        
-        logger.info(f"✅ Household created: {db_household.code}")
-        created_households.append(db_household)
+        try:
+            # Create household using HouseholdCreate and convert to dict to avoid relationship conflicts
+            logger.info(f"📝 Creating household with data: {household_data}")
+            logger.info(f"🔍 Data types: {[(k, type(v).__name__) for k, v in household_data.items()]}")
+            
+            household_create = HouseholdCreate(**household_data)
+            logger.info(f"✅ HouseholdCreate object created successfully")
+            
+            household_dict = household_create.model_dump()
+            logger.info(f"📋 HouseholdCreate dict: {household_dict}")
+            
+            # Remove any relationship fields that might cause conflicts
+            household_dict.pop('building', None)  # Remove the string field to avoid conflict with relationship
+            logger.info(f"🗑️ Removed 'building' field from dict")
+            logger.info(f"📋 Final household dict: {household_dict}")
+            
+            logger.info(f"🏗️ Creating Household object...")
+            db_household = Household(**household_dict)
+            logger.info(f"✅ Household object created successfully")
+            
+            # Manually set the building string field after creation
+            logger.info(f"🔧 Setting building field to: {household_data['building']}")
+            db_household.building = household_data["building"]
+            logger.info(f"✅ Building field set successfully")
+            
+            logger.info(f"💾 Adding to session...")
+            session.add(db_household)
+            logger.info(f"✅ Added to session successfully")
+            
+            logger.info(f"💾 Committing to database...")
+            session.commit()
+            logger.info(f"✅ Committed successfully")
+            
+            logger.info(f"🔄 Refreshing object...")
+            session.refresh(db_household)
+            logger.info(f"✅ Refreshed successfully")
+            
+            logger.info(f"✅ Household created: {db_household.code}")
+            created_households.append(db_household)
+            
+        except Exception as e:
+            logger.error(f"❌ Error creating household {household_data['code']}: {e}")
+            logger.error(f"❌ Error type: {type(e).__name__}")
+            logger.error(f"❌ Error details: {str(e)}")
+            import traceback
+            logger.error(f"❌ Full traceback: {traceback.format_exc()}")
+            raise
     
     return created_households
 
@@ -288,23 +329,35 @@ def create_initial_data():
     
     try:
         with Session(engine) as session:
+            logger.info("📊 Database session created successfully")
+            
             # Create root admin user
+            logger.info("👤 Creating root admin user...")
             admin_user = create_root_admin_user(session)
+            logger.info(f"✅ Root admin user: {admin_user.username}")
             
             # Create sample buildings first
+            logger.info("🏢 Creating sample buildings...")
             buildings = create_sample_buildings(session)
+            logger.info(f"✅ Created {len(buildings)} buildings")
             
             # Create sample households with building references
+            logger.info("🏠 Creating sample households...")
             households = create_sample_households(session, buildings)
+            logger.info(f"✅ Created {len(households)} households")
             
             # Create feedback categories
+            logger.info("📝 Creating feedback categories...")
             categories = create_feedback_categories(session)
+            logger.info(f"✅ Created {len(categories)} feedback categories")
             
             # Create feedback statuses
+            logger.info("📊 Creating feedback statuses...")
             statuses = create_feedback_statuses(session)
+            logger.info(f"✅ Created {len(statuses)} feedback statuses")
             
             logger.info("✅ Initial data creation completed successfully!")
-            logger.info(f"📊 Created: 1 admin user, {len(buildings)} buildings, {len(households)} households, {len(categories)} categories, {len(statuses)} statuses")
+            logger.info(f"📊 Summary: 1 admin user, {len(buildings)} buildings, {len(households)} households, {len(categories)} categories, {len(statuses)} statuses")
             
             return {
                 "admin_user": admin_user,
@@ -316,6 +369,10 @@ def create_initial_data():
             
     except Exception as e:
         logger.error(f"❌ Initial data creation failed: {e}")
+        logger.error(f"❌ Error type: {type(e).__name__}")
+        logger.error(f"❌ Error details: {str(e)}")
+        import traceback
+        logger.error(f"❌ Full traceback: {traceback.format_exc()}")
         raise
 
 
