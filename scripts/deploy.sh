@@ -19,12 +19,6 @@ except Exception as e:
     exit(1)
 "
 
-echo "🗄️ Running database migrations..."
-alembic upgrade head
-
-echo "📋 Checking migration status..."
-alembic current
-
 echo "🏢 Creating initial data..."
 python app/initial_data.py
 

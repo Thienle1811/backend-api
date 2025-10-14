@@ -1,1 +1,1 @@
-web: bash scripts/startup.sh
+web: bash scripts/deploy.sh

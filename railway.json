@@ -4,6 +4,6 @@
     "builder": "RAILPACK"
   },
   "deploy": {
-    "startCommand": "bash scripts/startup.sh"
+    "startCommand": "bash scripts/deploy.sh"
   }
 }
