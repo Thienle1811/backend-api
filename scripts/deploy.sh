@@ -20,7 +20,7 @@ except Exception as e:
 "
 
 echo "🏢 Creating initial data..."
-python app/initial_data.py
+python app/initial_data_simple.py
 
 echo "🚀 Starting FastAPI server..."
 uvicorn app.main:app --host 0.0.0.0 --port $PORT
