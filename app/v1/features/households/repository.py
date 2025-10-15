@@ -14,10 +14,16 @@ class HouseholdsRepository:
 
     def create_household(self, household_in: HouseholdCreate) -> Household:
         """Create a new household"""
-        # Create household data dict, excluding the building string field
+        # Create household data dict
         household_data = household_in.model_dump()
-        # Remove the 'building' field as it's not part of the Household table model
-        household_data.pop('building', None)
+        
+        # Get building name from building_id for the building field
+        from app.v1.features.buildings.models import Building
+        building = self.session.get(Building, household_in.building_id)
+        if building:
+            household_data['building'] = building.name
+        else:
+            household_data['building'] = ""  # Default empty string if building not found
         
         db_household = Household.model_validate(household_data)
         self.session.add(db_household)
@@ -66,8 +72,21 @@ class HouseholdsRepository:
     def update_household(self, db_household: Household, household_in: HouseholdUpdate) -> Household:
         """Update household"""
         household_data = household_in.model_dump(exclude_unset=True)
-        # Remove the 'building' field as it's not part of the Household table model
-        household_data.pop('building', None)
+        
+        # If building_id is being updated, also update the building field
+        if 'building_id' in household_data:
+            from app.v1.features.buildings.models import Building
+            building = self.session.get(Building, household_data['building_id'])
+            if building:
+                household_data['building'] = building.name
+            else:
+                household_data['building'] = ""
+        elif 'building' in household_data:
+            # If building field is provided directly, use it
+            pass
+        else:
+            # Remove the building field if it's not being updated
+            household_data.pop('building', None)
         
         db_household.sqlmodel_update(household_data)
         self.session.add(db_household)
