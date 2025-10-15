@@ -36,7 +36,19 @@ class HouseholdBase(SQLModel):
     note: Optional[str] = Field(default=None)
 
 
-class HouseholdCreate(HouseholdBase):
+class HouseholdCreate(SQLModel):
+    code: str = Field(
+        unique=True, max_length=32, description="Household code like A-01-01"
+    )
+    floor: int = Field(description="Floor number")
+    unit: str = Field(max_length=8, description="Unit number like 01")
+    head_name: str = Field(max_length=128, description="Head of household")
+    phone: str = Field(max_length=32)
+    cccd: Optional[str] = Field(
+        default=None, max_length=32, description="Optional ID number"
+    )
+    status: HouseholdStatus = Field(default=HouseholdStatus.ACTIVE)
+    note: Optional[str] = Field(default=None)
     building_id: int = Field(description="ID of the building this household belongs to")
 
 

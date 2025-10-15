@@ -31,6 +31,14 @@ class HouseholdsRepository:
         self.session.refresh(db_household)
         return db_household
 
+    def get_household_by_building_and_id(self, building_id: int, household_id: int) -> Optional[Household]:
+        """Get household by building ID and household ID"""
+        statement = select(Household).where(
+            Household.household_id == household_id,
+            Household.building_id == building_id
+        )
+        return self.session.exec(statement).first()
+
     def get_household(self, household_id: int) -> Optional[Household]:
         """Get household by ID"""
         return self.session.get(Household, household_id)

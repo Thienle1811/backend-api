@@ -51,44 +51,53 @@ def create_household(
     return households_service.create_household(household_in=household_in)
 
 
-@router.get("/{household_id}", response_model=HouseholdPublic)
+@router.get("/{building_id}/{household_id}", response_model=HouseholdPublic)
 def read_household(
+    building_id: int,
     household_id: int,
     current_user: CurrentAdminUser,
     households_service: HouseholdsService = Depends(get_households_service),
 ) -> Any:
     """
-    Get household by ID.
+    Get household by building ID and household ID.
     Admin only.
     """
-    return households_service.get_household(household_id=household_id)
+    return households_service.get_household_by_building_and_id(
+        building_id=building_id, household_id=household_id
+    )
 
 
-@router.patch("/{household_id}", response_model=HouseholdPublic)
+@router.patch("/{building_id}/{household_id}", response_model=HouseholdPublic)
 def update_household(
+    building_id: int,
     household_id: int,
     household_in: HouseholdUpdate,
     current_user: CurrentAdminUser,
     households_service: HouseholdsService = Depends(get_households_service),
 ) -> Any:
     """
-    Update household.
+    Update household by building ID and household ID.
     Admin only.
     """
-    return households_service.update_household(household_id=household_id, household_in=household_in)
+    return households_service.update_household_by_building_and_id(
+        building_id=building_id, household_id=household_id, household_in=household_in
+    )
 
 
-@router.delete("/{household_id}", response_model=Message)
+@router.delete("/{building_id}/{household_id}", response_model=Message)
 def delete_household(
+    building_id: int,
     household_id: int,
     current_user: CurrentAdminUser,
     households_service: HouseholdsService = Depends(get_households_service),
 ) -> Any:
     """
-    Delete household.
+    Delete household by building ID and household ID.
     Admin only.
     """
-    return households_service.delete_household(household_id=household_id)
+    return households_service.delete_household_by_building_and_id(
+        building_id=building_id, household_id=household_id
+    )
 
 
 @router.get("/search/code/{code}", response_model=HouseholdPublic)
