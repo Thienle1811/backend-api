@@ -14,7 +14,12 @@ class HouseholdsRepository:
 
     def create_household(self, household_in: HouseholdCreate) -> Household:
         """Create a new household"""
-        db_household = Household.model_validate(household_in)
+        # Create household data dict, excluding the building string field
+        household_data = household_in.model_dump()
+        # Remove the 'building' field as it's not part of the Household table model
+        household_data.pop('building', None)
+        
+        db_household = Household.model_validate(household_data)
         self.session.add(db_household)
         self.session.commit()
         self.session.refresh(db_household)
@@ -41,9 +46,9 @@ class HouseholdsRepository:
         statement = select(Household)
         count_statement = select(func.count()).select_from(Household)
 
-        if building:
-            statement = statement.where(Household.building == building)
-            count_statement = count_statement.where(Household.building == building)
+        # Note: 'building' parameter is ignored as it's not a field in the Household table
+        # The building field is stored as building_id (foreign key) and building name
+        # is accessed through the relationship
 
         if building_id:
             statement = statement.where(Household.building_id == building_id)
@@ -61,6 +66,9 @@ class HouseholdsRepository:
     def update_household(self, db_household: Household, household_in: HouseholdUpdate) -> Household:
         """Update household"""
         household_data = household_in.model_dump(exclude_unset=True)
+        # Remove the 'building' field as it's not part of the Household table model
+        household_data.pop('building', None)
+        
         db_household.sqlmodel_update(household_data)
         self.session.add(db_household)
         self.session.commit()
