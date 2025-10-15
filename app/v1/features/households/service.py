@@ -10,7 +10,8 @@ from app.v1.features.households.repository import HouseholdsRepository
 from app.v1.features.households.models import (
     HouseholdCreate, 
     HouseholdUpdate, 
-    HouseholdsPublic
+    HouseholdsPublic,
+    HouseholdPublic
 )
 from app.core.models import Message
 
@@ -31,7 +32,9 @@ class HouseholdsService:
         households, count = self.repository.get_households(
             skip=skip, limit=limit, building=building, building_id=building_id, status=status
         )
-        return HouseholdsPublic(data=households, count=count)
+        # Convert Household objects to HouseholdPublic objects
+        household_publics = [self._convert_to_public(household) for household in households]
+        return HouseholdsPublic(data=household_publics, count=count)
 
     def create_household(self, household_in: HouseholdCreate) -> dict:
         """Create new household"""
@@ -44,14 +47,14 @@ class HouseholdsService:
             )
 
         household = self.repository.create_household(household_in=household_in)
-        return household
+        return self._convert_to_public(household)
 
     def get_household(self, household_id: int) -> dict:
         """Get household by ID"""
         household = self.repository.get_household(household_id=household_id)
         if not household:
             raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
-        return household
+        return self._convert_to_public(household)
 
     def update_household(self, household_id: int, household_in: HouseholdUpdate) -> dict:
         """Update household"""
@@ -68,7 +71,8 @@ class HouseholdsService:
                     detail="Hộ gia đình với mã này đã tồn tại",
                 )
 
-        return self.repository.update_household(db_household=household, household_in=household_in)
+        updated_household = self.repository.update_household(db_household=household, household_in=household_in)
+        return self._convert_to_public(updated_household)
 
     def delete_household(self, household_id: int) -> Message:
         """Delete household"""
@@ -94,7 +98,7 @@ class HouseholdsService:
         household = self.repository.get_household_by_code(code=code)
         if not household:
             raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
-        return household
+        return self._convert_to_public(household)
 
     def get_my_household_profile(self, current_user: User) -> dict:
         """Get current user's household profile"""
@@ -114,4 +118,23 @@ class HouseholdsService:
         if not household:
             raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
 
-        return household
+        return self._convert_to_public(household)
+
+    def _convert_to_public(self, household) -> HouseholdPublic:
+        """Convert Household model to HouseholdPublic"""
+        return HouseholdPublic(
+            household_id=household.household_id,
+            code=household.code,
+            building=household.building_obj.name if household.building_obj else "",  # Use building name as string
+            floor=household.floor,
+            unit=household.unit,
+            head_name=household.head_name,
+            phone=household.phone,
+            cccd=household.cccd,
+            status=household.status,
+            note=household.note,
+            building_id=household.building_id,
+            building_name=household.building_obj.name if household.building_obj else None,
+            created_at=household.created_at,
+            updated_at=household.updated_at
+        )

@@ -5,7 +5,6 @@ from datetime import datetime, timezone
 from typing import Optional, Dict, Any
 
 from sqlmodel import Field, Relationship, SQLModel
-from sqlalchemy import JSON
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -65,7 +64,7 @@ class Building(BuildingBase, table=True):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     # Relationships
-    households: list["Household"] = Relationship(back_populates="building")
+    households: list["Household"] = Relationship(back_populates="building_obj")
 
 
 # =============================================================================

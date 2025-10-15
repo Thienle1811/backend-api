@@ -75,7 +75,7 @@ class Household(HouseholdBase, table=True):
     updated_at: datetime = Field(default_factory=datetime.now)
 
     # Relationships
-    building: "Building" = Relationship(back_populates="households")
+    building_obj: "Building" = Relationship(back_populates="households")
     residents: list["User"] = Relationship(back_populates="household")
     feedbacks: list["Feedback"] = Relationship(back_populates="household")
     notification_targets: list["NotificationTarget"] = Relationship(
