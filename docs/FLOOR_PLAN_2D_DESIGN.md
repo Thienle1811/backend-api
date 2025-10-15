@@ -33,7 +33,7 @@ A simple 2D floor plan system for apartment buildings using basic rectangles and
             "width": 50,
             "height": 30
           },
-          "status": "occupied"
+          "status": "active"
         },
         {
           "id": "102", 
@@ -62,7 +62,7 @@ A simple 2D floor plan system for apartment buildings using basic rectangles and
             "width": 50,
             "height": 30
           },
-          "status": "occupied"
+          "status": "active"
         }
       ]
     }
@@ -91,7 +91,7 @@ interface Unit {
     width: number;     // Rectangle width
     height: number;    // Rectangle height
   };
-  status: string;      // "occupied", "vacant", "maintenance"
+  status: string;      // "active", "vacant"
 }
 ```
 
@@ -133,9 +133,8 @@ function drawUnit(unit) {
 ```javascript
 function getStatusColor(status) {
   switch(status) {
-    case 'occupied': return '#ffcccc';  // Light red
+    case 'active': return '#ffcccc';    // Light red
     case 'vacant': return '#ccffcc';    // Light green  
-    case 'maintenance': return '#ffffcc'; // Light yellow
     default: return '#f0f0f0';         // Light gray
   }
 }
@@ -189,9 +188,8 @@ const FloorPlan = ({ floorData, canvasWidth, canvasHeight }) => {
 
 const getStatusColor = (status) => {
   const colors = {
-    occupied: '#ffcccc',
-    vacant: '#ccffcc', 
-    maintenance: '#ffffcc'
+    active: '#ffcccc',
+    vacant: '#ccffcc'
   };
   return colors[status] || '#f0f0f0';
 };
@@ -246,9 +244,8 @@ export default {
   methods: {
     getStatusColor(status) {
       const colors = {
-        occupied: '#ffcccc',
-        vacant: '#ccffcc',
-        maintenance: '#ffffcc'
+        active: '#ffcccc',
+        vacant: '#ccffcc'
       };
       return colors[status] || '#f0f0f0';
     }
@@ -312,7 +309,7 @@ async function updateFloorPlan(buildingId, floorPlanConfig) {
           "name": "101",
           "type": "apartment",
           "position": {"x": 10, "y": 10, "width": 40, "height": 30},
-          "status": "occupied"
+          "status": "active"
         },
         {
           "id": "102", 
@@ -326,14 +323,14 @@ async function updateFloorPlan(buildingId, floorPlanConfig) {
           "name": "103", 
           "type": "apartment",
           "position": {"x": 10, "y": 50, "width": 40, "height": 30},
-          "status": "occupied"
+          "status": "active"
         },
         {
           "id": "104",
           "name": "104",
           "type": "apartment", 
           "position": {"x": 60, "y": 50, "width": 40, "height": 30},
-          "status": "maintenance"
+          "status": "vacant"
         }
       ]
     }
@@ -358,7 +355,7 @@ async function updateFloorPlan(buildingId, floorPlanConfig) {
           "name": "201",
           "type": "apartment",
           "position": {"x": 0, "y": 0, "width": 50, "height": 40},
-          "status": "occupied"
+          "status": "active"
         },
         {
           "id": "202",
@@ -372,7 +369,7 @@ async function updateFloorPlan(buildingId, floorPlanConfig) {
           "name": "203",
           "type": "apartment",
           "position": {"x": 0, "y": 50, "width": 30, "height": 40},
-          "status": "occupied"
+          "status": "active"
         },
         {
           "id": "204",
@@ -386,7 +383,7 @@ async function updateFloorPlan(buildingId, floorPlanConfig) {
           "name": "205",
           "type": "apartment",
           "position": {"x": 80, "y": 50, "width": 30, "height": 40},
-          "status": "occupied"
+          "status": "active"
         }
       ]
     }
@@ -429,16 +426,12 @@ async function updateFloorPlan(buildingId, floorPlanConfig) {
   box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-.unit.occupied {
+.unit.active {
   background-color: #ffcccc;
 }
 
 .unit.vacant {
   background-color: #ccffcc;
-}
-
-.unit.maintenance {
-  background-color: #ffffcc;
 }
 
 .floor-label {

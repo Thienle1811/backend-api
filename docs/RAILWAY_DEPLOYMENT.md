@@ -106,7 +106,7 @@ railway shell
 uv run alembic upgrade head
 
 # Create initial data (optional)
-python app/initial_data.py
+python app/initial_data_simple.py
 ```
 
 ## 🔧 **Advanced Configuration**

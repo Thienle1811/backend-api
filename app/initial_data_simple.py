@@ -8,7 +8,7 @@ import logging
 from pathlib import Path
 
 # Add the project root to Python path
-# When running from /app, the script is at /app/app/initial_data.py
+# When running from /app, the script is at /app/app/initial_data_simple.py
 # So we need to go up one level to get to the project root
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))

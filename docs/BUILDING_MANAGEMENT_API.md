@@ -14,8 +14,9 @@ The Building Management System provides comprehensive multi-building apartment m
 
 ### **✅ 2D Floor Plan Configuration**
 - **Floor Plan Storage**: JSON-based configuration stored in `floor_plan_config` field
-- **Visual Layout**: Support for 2D building layouts with unit positioning
-- **Flexible Configuration**: Customizable floor plans per building
+- **Simplified Design**: Units represented as rectangles with position coordinates
+- **Array-based Units**: Units stored as arrays for easier frontend iteration
+- **Grid Layout**: Simple grid system with canvas dimensions and grid size
 - **API Endpoints**: Dedicated endpoints for floor plan management
 
 ---
@@ -109,22 +110,27 @@ Authorization: Bearer <admin_token>
   "floor_plan_config": {
     "floors": {
       "1": {
-        "name": "Tầng 1",
-        "units": {
-          "101": {
+        "name": "Floor 1",
+        "units": [
+          {
+            "id": "101",
+            "name": "Unit 101",
             "type": "apartment",
-            "area": 85.5,
-            "bedrooms": 2,
-            "bathrooms": 1,
-            "status": "occupied"
+            "position": {
+              "x": 0,
+              "y": 0,
+              "width": 50,
+              "height": 30
+            },
+            "status": "active"
           }
-        }
+        ]
       }
     },
     "building_layout": {
-      "width": 100,
-      "height": 200,
-      "orientation": "north"
+      "canvas_width": 200,
+      "canvas_height": 300,
+      "grid_size": 10
     }
   },
   "created_at": "2024-01-01T00:00:00Z",
@@ -163,6 +169,44 @@ Authorization: Bearer <admin_token>
 
 ## 🗺️ **Floor Plan Management**
 
+### **Simplified 2D Design**
+
+The floor plan system uses a simplified 2D design approach that focuses on practicality and ease of frontend implementation:
+
+- **Simple Rectangles**: Each unit is represented as a rectangle with position coordinates
+- **Array Structure**: Units are stored as arrays for easier iteration in frontend components
+- **Grid System**: Canvas dimensions and grid size for consistent positioning
+- **Status-based Colors**: Units have status indicators (active, vacant) for visual representation
+
+This design aligns with the [2D Floor Plan Design Guide](./FLOOR_PLAN_2D_DESIGN.md) for consistent frontend implementation.
+
+### **Unit Object Structure**
+
+Each unit in the floor plan follows this simplified structure:
+
+```typescript
+interface Unit {
+  id: string;           // Unique identifier (e.g., "101", "102")
+  name: string;         // Display name (e.g., "Unit 101", "Apartment A")
+  type: string;         // Unit type: "apartment", "office", "commercial"
+  position: {
+    x: number;         // X coordinate (left edge)
+    y: number;         // Y coordinate (top edge)  
+    width: number;     // Rectangle width
+    height: number;    // Rectangle height
+  };
+  status: string;      // "active", "vacant"
+}
+```
+
+### **Position System**
+- **Origin**: Top-left corner (0, 0)
+- **Units**: Pixels or grid units
+- **Coordinates**: X increases rightward, Y increases downward
+- **Size**: Width and height in same units as coordinates
+
+---
+
 ### **6. Update Floor Plan Configuration**
 ```http
 PATCH /api/v1/buildings/1/floor-plan
@@ -173,81 +217,56 @@ Content-Type: application/json
   "floor_plan_config": {
     "floors": {
       "1": {
-        "name": "Tầng 1",
-        "units": {
-          "101": {
+        "name": "Floor 1",
+        "units": [
+          {
+            "id": "101",
+            "name": "Unit 101",
             "type": "apartment",
-            "area": 85.5,
-            "bedrooms": 2,
-            "bathrooms": 1,
-            "status": "occupied",
             "position": {
-              "x": 10,
-              "y": 20,
-              "width": 15,
-              "height": 12
-            }
+              "x": 0,
+              "y": 0,
+              "width": 50,
+              "height": 30
+            },
+            "status": "active"
           },
-          "102": {
+          {
+            "id": "102",
+            "name": "Unit 102",
             "type": "apartment",
-            "area": 75.0,
-            "bedrooms": 1,
-            "bathrooms": 1,
-            "status": "vacant",
             "position": {
-              "x": 30,
-              "y": 20,
-              "width": 15,
-              "height": 12
-            }
+              "x": 60,
+              "y": 0,
+              "width": 50,
+              "height": 30
+            },
+            "status": "vacant"
           }
-        }
+        ]
       },
       "2": {
-        "name": "Tầng 2",
-        "units": {
-          "201": {
+        "name": "Floor 2",
+        "units": [
+          {
+            "id": "201",
+            "name": "Unit 201",
             "type": "apartment",
-            "area": 90.0,
-            "bedrooms": 3,
-            "bathrooms": 2,
-            "status": "occupied",
             "position": {
-              "x": 10,
-              "y": 40,
-              "width": 15,
-              "height": 12
-            }
+              "x": 0,
+              "y": 0,
+              "width": 50,
+              "height": 30
+            },
+            "status": "active"
           }
-        }
+        ]
       }
     },
     "building_layout": {
-      "width": 100,
-      "height": 200,
-      "orientation": "north",
-      "common_areas": [
-        {
-          "name": "Lobby",
-          "type": "common",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "width": 100,
-            "height": 20
-          }
-        },
-        {
-          "name": "Elevator",
-          "type": "elevator",
-          "position": {
-            "x": 50,
-            "y": 0,
-            "width": 10,
-            "height": 200
-          }
-        }
-      ]
+      "canvas_width": 200,
+      "canvas_height": 300,
+      "grid_size": 10
     }
   }
 }
@@ -267,40 +286,27 @@ Authorization: Bearer <admin_token>
   "floor_plan_config": {
     "floors": {
       "1": {
-        "name": "Tầng 1",
-        "units": {
-          "101": {
+        "name": "Floor 1",
+        "units": [
+          {
+            "id": "101",
+            "name": "Unit 101",
             "type": "apartment",
-            "area": 85.5,
-            "bedrooms": 2,
-            "bathrooms": 1,
-            "status": "occupied",
             "position": {
-              "x": 10,
-              "y": 20,
-              "width": 15,
-              "height": 12
-            }
+              "x": 0,
+              "y": 0,
+              "width": 50,
+              "height": 30
+            },
+            "status": "active"
           }
-        }
+        ]
       }
     },
     "building_layout": {
-      "width": 100,
-      "height": 200,
-      "orientation": "north",
-      "common_areas": [
-        {
-          "name": "Lobby",
-          "type": "common",
-          "position": {
-            "x": 0,
-            "y": 0,
-            "width": 100,
-            "height": 20
-          }
-        }
-      ]
+      "canvas_width": 200,
+      "canvas_height": 300,
+      "grid_size": 10
     }
   }
 }
@@ -370,37 +376,24 @@ interface FloorPlanConfig {
   floors: {
     [floorNumber: string]: {
       name: string;
-      units: {
-        [unitCode: string]: {
-          type: "apartment" | "office" | "commercial";
-          area: number;
-          bedrooms?: number;
-          bathrooms?: number;
-          status: "occupied" | "vacant" | "maintenance";
-          position: {
-            x: number;
-            y: number;
-            width: number;
-            height: number;
-          };
+      units: Array<{
+        id: string;
+        name: string;
+        type: "apartment" | "office" | "commercial";
+        position: {
+          x: number;
+          y: number;
+          width: number;
+          height: number;
         };
-      };
+        status: "active" | "vacant";
+      }>;
     };
   };
   building_layout: {
-    width: number;
-    height: number;
-    orientation: "north" | "south" | "east" | "west";
-    common_areas?: Array<{
-      name: string;
-      type: "common" | "elevator" | "stair" | "parking";
-      position: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-      };
-    }>;
+    canvas_width: number;
+    canvas_height: number;
+    grid_size: number;
   };
 }
 ```
@@ -480,23 +473,22 @@ curl -X PATCH "http://localhost:8000/api/v1/buildings/1/floor-plan" \
     "floor_plan_config": {
       "floors": {
         "1": {
-          "name": "Tầng 1",
-          "units": {
-            "101": {
+          "name": "Floor 1",
+          "units": [
+            {
+              "id": "101",
+              "name": "Unit 101",
               "type": "apartment",
-              "area": 85.5,
-              "bedrooms": 2,
-              "bathrooms": 1,
-              "status": "vacant",
-              "position": {"x": 10, "y": 20, "width": 15, "height": 12}
+              "position": {"x": 0, "y": 0, "width": 50, "height": 30},
+              "status": "vacant"
             }
-          }
+          ]
         }
       },
       "building_layout": {
-        "width": 100,
-        "height": 200,
-        "orientation": "north"
+        "canvas_width": 200,
+        "canvas_height": 300,
+        "grid_size": 10
       }
     }
   }'
@@ -545,18 +537,20 @@ Authorization: Bearer <jwt_token>
 
 ### **Floor Plan Storage**
 - **JSON Storage**: Floor plan configurations stored as JSON strings
+- **Simplified Structure**: Array-based units reduce complexity and improve performance
 - **Size Limit**: Maximum 10,000 characters per floor plan
-- **Validation**: Server-side validation of floor plan structure
+- **Validation**: Server-side validation of simplified floor plan structure
 
 ---
 
 ## 🎯 **Next Steps**
 
-1. **Frontend Integration**: Implement 2D floor plan visualization
+1. **Frontend Integration**: Implement simplified 2D floor plan visualization using rectangle-based design
 2. **Real-time Updates**: WebSocket support for live floor plan changes
 3. **Export Features**: PDF/Image export of floor plans
-4. **Mobile Support**: Touch-friendly floor plan interaction
+4. **Mobile Support**: Touch-friendly floor plan interaction with responsive design
 5. **Analytics**: Building occupancy statistics and reports
+6. **Grid System**: Implement grid snapping and alignment tools for easier unit positioning
 
 ---
 
