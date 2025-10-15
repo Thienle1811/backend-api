@@ -125,7 +125,7 @@ class HouseholdsService:
         return HouseholdPublic(
             household_id=household.household_id,
             code=household.code,
-            building=household.building_obj.name if household.building_obj else "",  # Use building name as string
+            building=household.building_obj.name if household.building_obj else "",  # Full building name
             floor=household.floor,
             unit=household.unit,
             head_name=household.head_name,
@@ -134,7 +134,7 @@ class HouseholdsService:
             status=household.status,
             note=household.note,
             building_id=household.building_id,
-            building_name=household.building_obj.name if household.building_obj else None,
+            building_name=household.building_obj.name if household.building_obj else None,  # Full building name
             created_at=household.created_at,
             updated_at=household.updated_at
         )

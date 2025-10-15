@@ -24,7 +24,7 @@ class HouseholdBase(SQLModel):
     code: str = Field(
         unique=True, max_length=32, description="Household code like A-01-01"
     )
-    building: str = Field(max_length=8, description="Building/Block like A/B/C")
+    building: str = Field(max_length=50, description="Building name")
     floor: int = Field(description="Floor number")
     unit: str = Field(max_length=8, description="Unit number like 01")
     head_name: str = Field(max_length=128, description="Head of household")
@@ -42,7 +42,7 @@ class HouseholdCreate(HouseholdBase):
 
 class HouseholdUpdate(SQLModel):
     code: Optional[str] = Field(default=None, max_length=32)
-    building: Optional[str] = Field(default=None, max_length=8)
+    building: Optional[str] = Field(default=None, max_length=50)
     floor: Optional[int] = None
     unit: Optional[str] = Field(default=None, max_length=8)
     head_name: Optional[str] = Field(default=None, max_length=128)
