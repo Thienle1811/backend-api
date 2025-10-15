@@ -90,9 +90,20 @@ def get_floor_plan(
     buildings_service: BuildingsService = Depends(get_buildings_service)
 ) -> Any:
     """Get building floor plan configuration (Admin only)"""
+    import json
+    
     building = buildings_service.get_building_by_id(building_id)
+    
+    # Parse floor_plan_config from JSON string to dict
+    floor_plan_config = None
+    if building.floor_plan_config:
+        try:
+            floor_plan_config = json.loads(building.floor_plan_config)
+        except (json.JSONDecodeError, TypeError):
+            floor_plan_config = None
+    
     return {
         "building_id": building.building_id,
         "building_name": building.name,
-        "floor_plan_config": building.floor_plan_config
+        "floor_plan_config": floor_plan_config
     }

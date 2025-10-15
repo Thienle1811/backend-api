@@ -78,11 +78,14 @@ class BuildingsRepository:
 
     def update_floor_plan(self, building_id: int, floor_plan_config: dict) -> Optional[Building]:
         """Update building floor plan configuration"""
+        import json
+        
         db_building = self.session.get(Building, building_id)
         if not db_building:
             return None
         
-        db_building.floor_plan_config = floor_plan_config
+        # Convert dict to JSON string for storage
+        db_building.floor_plan_config = json.dumps(floor_plan_config)
         self.session.add(db_building)
         self.session.commit()
         self.session.refresh(db_building)

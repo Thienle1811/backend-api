@@ -85,10 +85,20 @@ class BuildingsService:
         # Count households for this building
         from sqlmodel import select
         from app.v1.features.households.models import Household
+        import json
         
         households_count = len(self.repository.session.exec(
             select(Household).where(Household.building_id == building.building_id)
         ).all())
+        
+        # Parse floor_plan_config from JSON string to dict
+        floor_plan_config = None
+        if building.floor_plan_config:
+            try:
+                floor_plan_config = json.loads(building.floor_plan_config)
+            except (json.JSONDecodeError, TypeError):
+                # If parsing fails, set to None
+                floor_plan_config = None
         
         return BuildingPublic(
             building_id=building.building_id,
@@ -98,7 +108,7 @@ class BuildingsService:
             total_floors=building.total_floors,
             total_units_per_floor=building.total_units_per_floor,
             is_active=building.is_active,
-            floor_plan_config=building.floor_plan_config,
+            floor_plan_config=floor_plan_config,
             created_at=building.created_at,
             updated_at=building.updated_at,
             total_households=households_count
