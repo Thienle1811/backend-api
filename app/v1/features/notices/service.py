@@ -70,6 +70,18 @@ class NoticesService:
         target_data = target_in.model_dump()
         target_data["notice_id"] = notice_id
 
+        # Auto-populate building_id from household if not provided
+        if not target_data.get("building_id") and target_data.get("household_id"):
+            from app.v1.features.households.models import Household
+            household = self.repository.session.get(Household, target_data["household_id"])
+            if household:
+                target_data["building_id"] = household.building_id
+            else:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Không tìm thấy hộ gia đình"
+                )
+
         return self.repository.create_notification_target(
             target_in=NotificationTargetCreate(**target_data)
         )
@@ -100,6 +112,7 @@ class NoticesService:
             target_data = {
                 "notice_id": notice_id,
                 "household_id": household.household_id,
+                "building_id": household.building_id,
                 "delivered_at": None,
                 "read_at": None,
             }
@@ -196,3 +209,47 @@ class NoticesService:
             raise HTTPException(status_code=404, detail="Không tìm thấy thông báo")
 
         return self.repository.get_notice_statistics(notice_id=notice_id)
+
+    def get_notices_by_building(self, building_id: int, skip: int, limit: int) -> NoticesPublic:
+        """Get notices for a specific building"""
+        notices, count = self.repository.get_notices_by_building(building_id=building_id, skip=skip, limit=limit)
+        return NoticesPublic(data=notices, count=count)
+
+    def broadcast_notice_to_building(self, building_id: int, notice_in: NoticeCreate, created_by_user_id: int) -> Dict[str, Any]:
+        """Broadcast notice to all households in a specific building"""
+        from sqlmodel import select
+        from app.v1.features.households.models import Household
+
+        # Create the notice first
+        notice = self.repository.create_notice(
+            notice_in=notice_in, created_by_user_id=created_by_user_id
+        )
+
+        # Get all active households in the building
+        households = self.repository.session.exec(
+            select(Household).where(
+                Household.building_id == building_id,
+                Household.status == "active"
+            )
+        ).all()
+
+        # Create notification targets for all households in the building
+        created_targets = []
+        for household in households:
+            target_data = {
+                "notice_id": notice.notice_id,
+                "household_id": household.household_id,
+                "building_id": household.building_id,
+                "delivered_at": None,
+                "read_at": None,
+            }
+            target = self.repository.create_notification_target(
+                target_in=NotificationTargetCreate(**target_data)
+            )
+            created_targets.append(target)
+
+        return {
+            "message": f"Notice broadcasted to {len(created_targets)} households in building {building_id}",
+            "targets_created": len(created_targets),
+            "notice_id": notice.notice_id,
+        }

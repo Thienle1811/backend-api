@@ -2,6 +2,7 @@
 Authentication Router - API Routes
 """
 
+import logging
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
@@ -11,6 +12,9 @@ from app.core.deps import CurrentUser
 from app.v1.features.auth.dependencies import get_auth_service
 from app.v1.features.auth.models import Message, NewPassword, Token
 from app.v1.features.auth.service import AuthService
+
+# Set up logging
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -23,7 +27,19 @@ def login_access_token(
     """
     OAuth2 compatible token login, get an access token for future requests
     """
-    return auth_service.login(username=form_data.username, password=form_data.password)
+    logger.info(f"🔐 Login attempt for username: {form_data.username}")
+    logger.info(f"📊 Request form data - username: {form_data.username}, password length: {len(form_data.password) if form_data.password else 0}")
+    
+    try:
+        result = auth_service.login(username=form_data.username, password=form_data.password)
+        logger.info(f"✅ Login successful for username: {form_data.username}")
+        logger.info(f"🎫 Token generated successfully, type: {result.token_type}")
+        return result
+    except Exception as e:
+        logger.error(f"❌ Login failed for username: {form_data.username}")
+        logger.error(f"❌ Error type: {type(e).__name__}")
+        logger.error(f"❌ Error message: {str(e)}")
+        raise
 
 
 @router.post("/login/test-token")

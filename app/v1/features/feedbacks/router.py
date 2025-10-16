@@ -141,6 +141,7 @@ def read_feedbacks(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     household_id: int | None = Query(None, description="Filter by household"),
+    building_id: int | None = Query(None, description="Filter by building"),
     status_id: int | None = Query(None, description="Filter by status"),
     category_id: int | None = Query(None, description="Filter by category"),
     feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
@@ -151,7 +152,7 @@ def read_feedbacks(
     """
     return feedbacks_service.get_feedbacks(
         skip=skip, limit=limit, household_id=household_id, 
-        status_id=status_id, category_id=category_id
+        building_id=building_id, status_id=status_id, category_id=category_id
     )
 
 
@@ -263,3 +264,35 @@ def get_feedback_dashboard_stats(
     Admin only.
     """
     return feedbacks_service.get_feedback_dashboard_stats()
+
+
+@router.get("/buildings/{building_id}/feedbacks", response_model=FeedbacksPublic)
+def get_feedbacks_by_building(
+    building_id: int,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get feedbacks filtered by building_id.
+    """
+    return feedbacks_service.get_feedbacks_by_building(building_id=building_id, skip=skip, limit=limit)
+
+
+@router.get("/buildings/{building_id}/households/{household_id}/feedbacks", response_model=FeedbacksPublic)
+def get_feedbacks_by_building_and_household(
+    building_id: int,
+    household_id: int,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get feedbacks filtered by building and household.
+    """
+    return feedbacks_service.get_feedbacks_by_building_and_household(
+        building_id=building_id, 
+        household_id=household_id, 
+        skip=skip, 
+        limit=limit
+    )

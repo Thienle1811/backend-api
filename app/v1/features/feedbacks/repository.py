@@ -35,6 +35,13 @@ class FeedbacksRepository:
             self.session.commit()
             self.session.refresh(submitted_status)
 
+        # Validate building_id matches household's building
+        if feedback_in.building_id:
+            from app.v1.features.households.models import Household
+            household = self.session.get(Household, feedback_in.household_id)
+            if household and household.building_id != feedback_in.building_id:
+                raise ValueError("building_id does not match household's building")
+
         db_feedback = Feedback.model_validate(
             feedback_in,
             update={
@@ -56,6 +63,7 @@ class FeedbacksRepository:
         skip: int = 0,
         limit: int = 100,
         household_id: Optional[int] = None,
+        building_id: Optional[int] = None,
         status_id: Optional[int] = None,
         category_id: Optional[int] = None,
     ) -> Tuple[list[Feedback], int]:
@@ -66,6 +74,10 @@ class FeedbacksRepository:
         if household_id:
             statement = statement.where(Feedback.household_id == household_id)
             count_statement = count_statement.where(Feedback.household_id == household_id)
+
+        if building_id:
+            statement = statement.where(Feedback.building_id == building_id)
+            count_statement = count_statement.where(Feedback.building_id == building_id)
 
         if status_id:
             statement = statement.where(Feedback.status_id == status_id)
@@ -157,3 +169,29 @@ class FeedbacksRepository:
         self.session.delete(status)
         self.session.commit()
         return True
+
+    def get_feedbacks_by_building(self, building_id: int, skip: int, limit: int) -> Tuple[list[Feedback], int]:
+        """Get feedbacks filtered by building_id"""
+        count_statement = select(func.count()).select_from(Feedback).where(Feedback.building_id == building_id)
+        count = self.session.exec(count_statement).one()
+
+        statement = select(Feedback).where(Feedback.building_id == building_id).order_by(Feedback.created_at.desc()).offset(skip).limit(limit)
+        feedbacks = self.session.exec(statement).all()
+
+        return feedbacks, count
+
+    def get_feedbacks_by_building_and_household(self, building_id: int, household_id: int, skip: int, limit: int) -> Tuple[list[Feedback], int]:
+        """Get feedbacks filtered by building and household"""
+        count_statement = select(func.count()).select_from(Feedback).where(
+            Feedback.building_id == building_id,
+            Feedback.household_id == household_id
+        )
+        count = self.session.exec(count_statement).one()
+
+        statement = select(Feedback).where(
+            Feedback.building_id == building_id,
+            Feedback.household_id == household_id
+        ).order_by(Feedback.created_at.desc()).offset(skip).limit(limit)
+        feedbacks = self.session.exec(statement).all()
+
+        return feedbacks, count

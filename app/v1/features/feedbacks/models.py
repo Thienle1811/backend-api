@@ -10,6 +10,7 @@ from app.core.models import PriorityLevel
 
 if TYPE_CHECKING:
     from app.v1.features.households.models import Household
+    from app.v1.features.buildings.models import Building
     from app.v1.features.auth.models import User
 
 # =============================================================================
@@ -85,6 +86,7 @@ class FeedbackBase(SQLModel):
 class FeedbackCreate(FeedbackBase):
     household_id: int
     category_id: int
+    building_id: int
 
 
 class FeedbackUpdate(SQLModel):
@@ -94,6 +96,7 @@ class FeedbackUpdate(SQLModel):
     status_id: Optional[int] = None
     priority: Optional[PriorityLevel] = None
     assigned_admin_id: Optional[int] = None
+    building_id: Optional[int] = None
 
 
 class FeedbackStatusUpdate(SQLModel):
@@ -103,6 +106,7 @@ class FeedbackStatusUpdate(SQLModel):
 class FeedbackPublic(FeedbackBase):
     feedback_id: int
     household_id: int
+    building_id: int
     category_id: int
     status_id: int
     created_by_user_id: int
@@ -121,6 +125,7 @@ class Feedback(FeedbackBase, table=True):
     
     feedback_id: int = Field(primary_key=True, default=None)
     household_id: int = Field(foreign_key="households.household_id")
+    building_id: int = Field(foreign_key="buildings.building_id")
     category_id: int = Field(foreign_key="feedback_category.category_id")
     status_id: int = Field(foreign_key="feedback_status.status_id")
     created_by_user_id: int = Field(foreign_key="users.user_id")
@@ -130,6 +135,7 @@ class Feedback(FeedbackBase, table=True):
 
     # Relationships
     household: "Household" = Relationship(back_populates="feedbacks")
+    building: "Building" = Relationship(back_populates="feedbacks")
     category: FeedbackCategory = Relationship(back_populates="feedbacks")
     status: FeedbackStatus = Relationship(back_populates="feedbacks")
     created_by_user: "User" = Relationship(

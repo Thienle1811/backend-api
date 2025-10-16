@@ -2,6 +2,7 @@
 Authentication Service - Business Logic Layer
 """
 
+import logging
 from datetime import timedelta
 
 from fastapi import HTTPException
@@ -15,6 +16,9 @@ from app.v1.features.auth.utils import (
 from app.v1.features.auth.repository import AuthRepository
 from app.v1.features.auth.models import Token, Message, NewPassword
 
+# Set up logging
+logger = logging.getLogger(__name__)
+
 
 class AuthService:
     def __init__(self, repository: AuthRepository):
@@ -22,18 +26,44 @@ class AuthService:
 
     def login(self, username: str, password: str) -> Token:
         """Authenticate user and return access token"""
-        user = self.repository.authenticate(username=username, password=password)
-        if not user:
-            raise HTTPException(
-                status_code=400, detail="Tên đăng nhập hoặc mật khẩu không đúng"
-            )
+        logger.info(f"🔍 AuthService.login called for username: {username}")
+        logger.info(f"📊 Password length: {len(password) if password else 0}")
+        
+        try:
+            logger.info(f"🔐 Attempting to authenticate user: {username}")
+            user = self.repository.authenticate(username=username, password=password)
+            
+            if not user:
+                logger.warning(f"⚠️ Authentication failed for username: {username} - user not found or invalid password")
+                raise HTTPException(
+                    status_code=400, detail="Tên đăng nhập hoặc mật khẩu không đúng"
+                )
 
-        access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-        return Token(
-            access_token=create_access_token(
+            logger.info(f"✅ User authenticated successfully: {username}")
+            logger.info(f"👤 User details - ID: {user.user_id}, Role: {user.role}, Building ID: {user.building_id}")
+            
+            access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+            logger.info(f"⏰ Token expiration: {access_token_expires}")
+            
+            token = create_access_token(
                 user.user_id, expires_delta=access_token_expires
             )
-        )
+            logger.info(f"🎫 Access token created successfully for user ID: {user.user_id}")
+            
+            result = Token(access_token=token)
+            logger.info("✅ Token response prepared successfully")
+            return result
+            
+        except HTTPException:
+            # Re-raise HTTP exceptions as they are already properly formatted
+            raise
+        except Exception as e:
+            logger.error(f"❌ Unexpected error during login for username: {username}")
+            logger.error(f"❌ Error type: {type(e).__name__}")
+            logger.error(f"❌ Error message: {str(e)}")
+            raise HTTPException(
+                status_code=500, detail="Lỗi hệ thống khi đăng nhập"
+            )
 
 
     def recover_password(self, username: str) -> Message:

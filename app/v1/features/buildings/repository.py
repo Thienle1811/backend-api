@@ -79,14 +79,54 @@ class BuildingsRepository:
     def update_floor_plan(self, building_id: int, floor_plan_config: dict) -> Optional[Building]:
         """Update building floor plan configuration"""
         import json
+        import logging
+        logger = logging.getLogger(__name__)
         
-        db_building = self.session.get(Building, building_id)
-        if not db_building:
-            return None
+        logger.info(f"🏢 BuildingsRepository.update_floor_plan called - Building ID: {building_id}")
+        logger.info(f"📊 Floor plan config received: {floor_plan_config}")
+        logger.info(f"📊 Floor plan config type: {type(floor_plan_config)}")
         
-        # Convert dict to JSON string for storage
-        db_building.floor_plan_config = json.dumps(floor_plan_config)
-        self.session.add(db_building)
-        self.session.commit()
-        self.session.refresh(db_building)
-        return db_building
+        try:
+            # Get building from database
+            db_building = self.session.get(Building, building_id)
+            if not db_building:
+                logger.error(f"❌ Building {building_id} not found in database")
+                return None
+            
+            logger.info(f"✅ Building found in database - ID: {db_building.building_id}, Name: {db_building.name}")
+            logger.info(f"📊 Current floor_plan_config before update: {db_building.floor_plan_config}")
+            logger.info(f"📊 Current floor_plan_config type: {type(db_building.floor_plan_config)}")
+            
+            # Convert dict to JSON string for storage
+            json_string = json.dumps(floor_plan_config)
+            logger.info(f"📊 JSON string to store: {json_string}")
+            logger.info(f"📊 JSON string length: {len(json_string)}")
+            
+            # Update the building
+            db_building.floor_plan_config = json_string
+            logger.info("📊 Set floor_plan_config to JSON string")
+            
+            # Add to session
+            self.session.add(db_building)
+            logger.info("📊 Added building to session")
+            
+            # Commit transaction
+            self.session.commit()
+            logger.info("✅ Database transaction committed successfully")
+            
+            # Refresh to get updated data
+            self.session.refresh(db_building)
+            logger.info("✅ Building refreshed from database")
+            logger.info(f"📊 Final floor_plan_config after refresh: {db_building.floor_plan_config}")
+            logger.info(f"📊 Final floor_plan_config type: {type(db_building.floor_plan_config)}")
+            
+            return db_building
+            
+        except Exception as e:
+            logger.error(f"❌ Database error in update_floor_plan for building {building_id}")
+            logger.error(f"❌ Error type: {type(e).__name__}")
+            logger.error(f"❌ Error message: {str(e)}")
+            # Rollback transaction on error
+            self.session.rollback()
+            logger.error("🔄 Transaction rolled back due to error")
+            raise

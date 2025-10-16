@@ -31,13 +31,14 @@ class FeedbacksService:
         skip: int = 0,
         limit: int = 100,
         household_id: Optional[int] = None,
+        building_id: Optional[int] = None,
         status_id: Optional[int] = None,
         category_id: Optional[int] = None,
     ) -> FeedbacksPublic:
         """Get feedbacks with optional filtering"""
         feedbacks, count = self.repository.get_feedbacks(
             skip=skip, limit=limit, household_id=household_id, 
-            status_id=status_id, category_id=category_id
+            building_id=building_id, status_id=status_id, category_id=category_id
         )
         return FeedbacksPublic(data=feedbacks, count=count)
 
@@ -61,6 +62,18 @@ class FeedbacksService:
                 status_code=403,
                 detail="Chỉ có thể tạo phản hồi cho hộ gia đình của bạn",
             )
+
+        # Auto-populate building_id from household if not provided
+        if not feedback_in.building_id:
+            from app.v1.features.households.models import Household
+            household = self.repository.session.get(Household, feedback_in.household_id)
+            if household:
+                feedback_in.building_id = household.building_id
+            else:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Không tìm thấy hộ gia đình"
+                )
 
         return self.repository.create_feedback(
             feedback_in=feedback_in,
@@ -325,3 +338,18 @@ class FeedbacksService:
         self.repository.session.refresh(feedback)
         
         return feedback
+
+    def get_feedbacks_by_building(self, building_id: int, skip: int, limit: int) -> FeedbacksPublic:
+        """Get feedbacks for a specific building"""
+        feedbacks, count = self.repository.get_feedbacks_by_building(building_id=building_id, skip=skip, limit=limit)
+        return FeedbacksPublic(data=feedbacks, count=count)
+
+    def get_feedbacks_by_building_and_household(self, building_id: int, household_id: int, skip: int, limit: int) -> FeedbacksPublic:
+        """Get feedbacks for a specific building and household"""
+        feedbacks, count = self.repository.get_feedbacks_by_building_and_household(
+            building_id=building_id, 
+            household_id=household_id, 
+            skip=skip, 
+            limit=limit
+        )
+        return FeedbacksPublic(data=feedbacks, count=count)

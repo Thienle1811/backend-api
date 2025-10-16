@@ -15,8 +15,18 @@ class UsersRepository:
 
     def create_user(self, user_create: UserCreate) -> User:
         """Create a new user"""
+        # Extract building_id from household if not provided
+        user_data = user_create.model_dump()
+        
+        # If building_id is not provided but household_id is, get building_id from household
+        if not user_data.get('building_id') and user_data.get('household_id'):
+            from app.v1.features.households.models import Household
+            household = self.session.get(Household, user_data['household_id'])
+            if household:
+                user_data['building_id'] = household.building_id
+        
         db_obj = User.model_validate(
-            user_create, update={"password_hash": get_password_hash(user_create.password)}
+            user_data, update={"password_hash": get_password_hash(user_create.password)}
         )
         self.session.add(db_obj)
         self.session.commit()
@@ -46,12 +56,17 @@ class UsersRepository:
         """Get user by ID"""
         return self.session.get(User, user_id)
 
-    def get_users(self, skip: int = 0, limit: int = 100) -> Tuple[list[User], int]:
+    def get_users(self, skip: int = 0, limit: int = 100, building_id: Optional[int] = None) -> Tuple[list[User], int]:
         """Get users with pagination"""
         count_statement = select(func.count()).select_from(User)
+        statement = select(User)
+        
+        if building_id is not None:
+            count_statement = count_statement.where(User.building_id == building_id)
+            statement = statement.where(User.building_id == building_id)
+        
         count = self.session.exec(count_statement).one()
-
-        statement = select(User).offset(skip).limit(limit)
+        statement = statement.offset(skip).limit(limit)
         users = self.session.exec(statement).all()
 
         return users, count
@@ -77,3 +92,29 @@ class UsersRepository:
         self.session.add(user)
         self.session.commit()
         return True
+
+    def get_users_by_building(self, building_id: int, skip: int, limit: int) -> Tuple[list[User], int]:
+        """Get users filtered by building_id"""
+        count_statement = select(func.count()).select_from(User).where(User.building_id == building_id)
+        count = self.session.exec(count_statement).one()
+
+        statement = select(User).where(User.building_id == building_id).offset(skip).limit(limit)
+        users = self.session.exec(statement).all()
+
+        return users, count
+
+    def get_users_by_building_and_household(self, building_id: int, household_id: int, skip: int, limit: int) -> Tuple[list[User], int]:
+        """Get users filtered by building and household"""
+        count_statement = select(func.count()).select_from(User).where(
+            User.building_id == building_id,
+            User.household_id == household_id
+        )
+        count = self.session.exec(count_statement).one()
+
+        statement = select(User).where(
+            User.building_id == building_id,
+            User.household_id == household_id
+        ).offset(skip).limit(limit)
+        users = self.session.exec(statement).all()
+
+        return users, count

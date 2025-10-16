@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from app.v1.features.auth.models import User
     from app.v1.features.households.models import Household
+    from app.v1.features.buildings.models import Building
 
 
 # =============================================================================
@@ -71,11 +72,13 @@ class NotificationTargetBase(SQLModel):
 class NotificationTargetCreate(NotificationTargetBase):
     notice_id: int
     household_id: int
+    building_id: int
 
 
 class NotificationTargetPublic(NotificationTargetBase):
     notice_id: int
     household_id: int
+    building_id: int
 
 
 class NotificationTarget(NotificationTargetBase, table=True):
@@ -83,7 +86,9 @@ class NotificationTarget(NotificationTargetBase, table=True):
     
     notice_id: int = Field(foreign_key="notice.notice_id", primary_key=True)
     household_id: int = Field(foreign_key="households.household_id", primary_key=True)
+    building_id: int = Field(foreign_key="buildings.building_id")
 
     # Relationships
     notice: Notice = Relationship(back_populates="notification_targets")
     household: "Household" = Relationship(back_populates="notification_targets")
+    building: "Building" = Relationship(back_populates="notification_targets")

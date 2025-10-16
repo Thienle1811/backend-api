@@ -10,6 +10,7 @@ from app.core.models import UserRole
 
 if TYPE_CHECKING:
     from app.v1.features.households.models import Household
+    from app.v1.features.buildings.models import Building
     from app.v1.features.feedbacks.models import Feedback
     from app.v1.features.notices.models import Notice
     from app.v1.features.audit.models import AuditLog
@@ -26,6 +27,9 @@ class UserBase(SQLModel):
     household_id: Optional[int] = Field(
         default=None, foreign_key="households.household_id"
     )
+    building_id: Optional[int] = Field(
+        default=None, foreign_key="buildings.building_id"
+    )
 
 
 class UserCreate(UserBase):
@@ -37,6 +41,7 @@ class UserUpdate(SQLModel):
     password: Optional[str] = Field(default=None, min_length=8, max_length=40)
     role: Optional[UserRole] = None
     household_id: Optional[int] = None
+    building_id: Optional[int] = None
 
 
 class UserPublic(UserBase):
@@ -63,6 +68,7 @@ class User(UserBase, table=True):
         back_populates="residents",
         sa_relationship_kwargs={"uselist": False}
     )
+    building: Optional["Building"] = Relationship(back_populates="users")
     created_feedbacks: list["Feedback"] = Relationship(
         back_populates="created_by_user",
         sa_relationship_kwargs={"foreign_keys": "[Feedback.created_by_user_id]"}

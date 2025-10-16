@@ -203,3 +203,34 @@ def get_notice_statistics(
     Admin only.
     """
     return notices_service.get_notice_statistics(notice_id=notice_id)
+
+
+@router.get("/buildings/{building_id}/notices", response_model=NoticesPublic)
+def get_notices_by_building(
+    building_id: int,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=1000),
+    notices_service: NoticesService = Depends(get_notices_service),
+) -> Any:
+    """
+    Get notices for a specific building.
+    """
+    return notices_service.get_notices_by_building(building_id=building_id, skip=skip, limit=limit)
+
+
+@router.post("/admin/buildings/{building_id}/broadcast")
+def broadcast_notice_to_building(
+    building_id: int,
+    notice_in: NoticeCreate,
+    current_user: CurrentAdminUser,
+    notices_service: NoticesService = Depends(get_notices_service),
+) -> Any:
+    """
+    Broadcast notice to all households in a specific building.
+    Admin only.
+    """
+    return notices_service.broadcast_notice_to_building(
+        building_id=building_id, 
+        notice_in=notice_in, 
+        created_by_user_id=current_user.user_id
+    )

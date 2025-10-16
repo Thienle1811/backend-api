@@ -26,12 +26,13 @@ router = APIRouter(prefix="/users", tags=["users"])
 def read_users(
     skip: int = 0,
     limit: int = 100,
+    building_id: int = None,
     users_service: UsersService = Depends(get_users_service),
 ) -> Any:
     """
     Retrieve users.
     """
-    return users_service.get_users(skip=skip, limit=limit)
+    return users_service.get_users(skip=skip, limit=limit, building_id=building_id)
 
 
 @router.post("/", response_model=UserPublic)
@@ -138,3 +139,35 @@ def delete_user(
     Delete a user.
     """
     return users_service.delete_user(user_id=user_id, current_user=current_user)
+
+
+@router.get("/buildings/{building_id}/users", response_model=UsersPublic)
+def get_users_by_building(
+    building_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    users_service: UsersService = Depends(get_users_service),
+) -> Any:
+    """
+    Get users filtered by building_id.
+    """
+    return users_service.get_users_by_building(building_id=building_id, skip=skip, limit=limit)
+
+
+@router.get("/buildings/{building_id}/households/{household_id}/users", response_model=UsersPublic)
+def get_users_by_building_and_household(
+    building_id: int,
+    household_id: int,
+    skip: int = 0,
+    limit: int = 100,
+    users_service: UsersService = Depends(get_users_service),
+) -> Any:
+    """
+    Get users filtered by building and household.
+    """
+    return users_service.get_users_by_building_and_household(
+        building_id=building_id, 
+        household_id=household_id, 
+        skip=skip, 
+        limit=limit
+    )

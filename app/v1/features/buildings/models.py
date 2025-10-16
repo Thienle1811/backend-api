@@ -9,6 +9,9 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from app.v1.features.households.models import Household
+    from app.v1.features.auth.models import User
+    from app.v1.features.feedbacks.models import Feedback
+    from app.v1.features.notices.models import NotificationTarget
 
 
 # =============================================================================
@@ -65,6 +68,9 @@ class Building(BuildingBase, table=True):
 
     # Relationships
     households: list["Household"] = Relationship(back_populates="building_obj")
+    users: list["User"] = Relationship(back_populates="building")
+    feedbacks: list["Feedback"] = Relationship(back_populates="building")
+    notification_targets: list["NotificationTarget"] = Relationship(back_populates="building")
 
 
 # =============================================================================

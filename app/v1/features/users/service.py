@@ -20,9 +20,9 @@ class UsersService:
     def __init__(self, repository: UsersRepository):
         self.repository = repository
 
-    def get_users(self, skip: int = 0, limit: int = 100) -> UsersPublic:
+    def get_users(self, skip: int = 0, limit: int = 100, building_id: int = None) -> UsersPublic:
         """Get users with pagination"""
-        users, count = self.repository.get_users(skip=skip, limit=limit)
+        users, count = self.repository.get_users(skip=skip, limit=limit, building_id=building_id)
         return UsersPublic(data=users, count=count)
 
     def create_user(self, user_create: UserCreate) -> User:
@@ -36,6 +36,16 @@ class UsersService:
                 status_code=400,
                 detail="Người dùng với tên đăng nhập này đã tồn tại trong hệ thống.",
             )
+
+        # Validate building_id matches household's building when both are provided
+        if user_create.building_id and user_create.household_id:
+            from app.v1.features.households.models import Household
+            household = self.repository.session.get(Household, user_create.household_id)
+            if household and household.building_id != user_create.building_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="building_id does not match household's building"
+                )
 
         return self.repository.create_user(user_create=user_create)
 
@@ -143,3 +153,18 @@ class UsersService:
             )
 
         return self.repository.create_user(user_create=user_in)
+
+    def get_users_by_building(self, building_id: int, skip: int, limit: int) -> UsersPublic:
+        """Get users filtered by building_id"""
+        users, count = self.repository.get_users_by_building(building_id=building_id, skip=skip, limit=limit)
+        return UsersPublic(data=users, count=count)
+
+    def get_users_by_building_and_household(self, building_id: int, household_id: int, skip: int, limit: int) -> UsersPublic:
+        """Get users filtered by building and household"""
+        users, count = self.repository.get_users_by_building_and_household(
+            building_id=building_id, 
+            household_id=household_id, 
+            skip=skip, 
+            limit=limit
+        )
+        return UsersPublic(data=users, count=count)

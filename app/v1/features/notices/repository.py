@@ -66,6 +66,13 @@ class NoticesRepository:
 
     def create_notification_target(self, target_in: NotificationTargetCreate) -> NotificationTarget:
         """Create notification target"""
+        # Validate building_id matches household's building
+        if target_in.building_id:
+            from app.v1.features.households.models import Household
+            household = self.session.get(Household, target_in.household_id)
+            if household and household.building_id != target_in.building_id:
+                raise ValueError("building_id does not match household's building")
+        
         db_target = NotificationTarget.model_validate(target_in)
         self.session.add(db_target)
         self.session.commit()
@@ -179,3 +186,32 @@ class NoticesRepository:
             "delivery_rate": (delivered_count / total_targets * 100) if total_targets > 0 else 0,
             "read_rate": (read_count / total_targets * 100) if total_targets > 0 else 0,
         }
+
+    def get_notices_by_building(self, building_id: int, skip: int, limit: int) -> Tuple[list[Notice], int]:
+        """Get notices for a specific building"""
+        # Get notice IDs targeted to households in the building
+        target_notice_ids = self.session.exec(
+            select(NotificationTarget.notice_id).where(
+                NotificationTarget.building_id == building_id
+            )
+        ).all()
+
+        if not target_notice_ids:
+            return [], 0
+
+        # Get notices ordered by newest first
+        statement = (
+            select(Notice)
+            .where(Notice.notice_id.in_(target_notice_ids))
+            .order_by(Notice.created_at.desc())
+        )
+        count_statement = (
+            select(func.count())
+            .select_from(Notice)
+            .where(Notice.notice_id.in_(target_notice_ids))
+        )
+
+        count = self.session.exec(count_statement).one()
+        notices = self.session.exec(statement.offset(skip).limit(limit)).all()
+
+        return notices, count
