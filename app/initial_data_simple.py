@@ -521,6 +521,12 @@ def create_initial_data():
     logger.info("🚀 Starting initial data creation...")
     
     try:
+        # Create all tables first
+        logger.info("📊 Creating database tables...")
+        from sqlmodel import SQLModel
+        SQLModel.metadata.create_all(engine)
+        logger.info("✅ Database tables created successfully")
+        
         with Session(engine) as session:
             # 1. Create root admin user
             admin_user = create_root_admin_user(session)
