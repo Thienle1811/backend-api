@@ -151,7 +151,7 @@ def read_feedbacks(
     Admin only.
     """
     return feedbacks_service.get_feedbacks(
-        skip=skip, limit=limit, household_id=household_id, 
+        skip=skip, limit=limit, household_id=household_id,
         building_id=building_id, status_id=status_id, category_id=category_id
     )
 
@@ -254,18 +254,6 @@ def read_my_feedback_history(
 # =============================================================================
 
 
-@router.get("/admin/dashboard/stats")
-def get_feedback_dashboard_stats(
-    current_user: CurrentAdminUser,
-    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
-) -> Any:
-    """
-    Get feedback statistics for dashboard.
-    Admin only.
-    """
-    return feedbacks_service.get_feedback_dashboard_stats()
-
-
 @router.get("/buildings/{building_id}/feedbacks", response_model=FeedbacksPublic)
 def get_feedbacks_by_building(
     building_id: int,
@@ -296,3 +284,29 @@ def get_feedbacks_by_building_and_household(
         skip=skip, 
         limit=limit
     )
+
+
+@router.get("/admin/dashboard/stats")
+def get_feedback_dashboard_stats(
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get feedback statistics for admin dashboard.
+    Returns global stats across all buildings.
+    Admin only.
+    """
+    return feedbacks_service.get_feedback_dashboard_stats()
+
+
+@router.get("/buildings/{building_id}/dashboard/stats")
+def get_building_feedback_dashboard_stats(
+    building_id: int,
+    current_user: CurrentAdminUser,
+    feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
+) -> Any:
+    """
+    Get feedback statistics for a specific building dashboard.
+    Admin only.
+    """
+    return feedbacks_service.get_feedback_dashboard_stats_by_building(building_id)

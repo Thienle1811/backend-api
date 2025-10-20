@@ -1,21 +1,29 @@
 # 📱 Mobile Backend API Documentation
 
-## Overview
+## 📋 **Overview**
 
 This document outlines the **mobile-specific API endpoints** for the Apartment Management System. These endpoints are designed specifically for mobile applications where residents primarily interact with notices, submit feedback, manage their profiles, and authenticate.
 
-## 🎯 Target Users
+**Focus**: Resident-only functionality for mobile apps (no admin features, no floor plans, no building management)
+
+## 🎯 **Target Users**
 
 - **Primary**: Mobile app users (Residents)
-- **Secondary**: Mobile admin users (limited functionality)
+- **Scope**: Resident-only features (authentication, profile, household info, notices, feedback)
 
-## 🔗 Base URL
+## 🔗 **Base URLs**
 
+### **Development**
+```
+http://localhost:8000/api/v1
+```
+
+### **Production**
 ```
 https://apartment-management-backend-api-production.up.railway.app/api/v1
 ```
 
-## 🔐 Authentication
+## 🔐 **Authentication**
 
 All protected endpoints require JWT Bearer token authentication:
 
@@ -23,24 +31,20 @@ All protected endpoints require JWT Bearer token authentication:
 Authorization: Bearer <your_jwt_token>
 ```
 
----
-
-## 📋 Core Mobile Features
-
-### 1. **Authentication & User Management**
-### 2. **Notices & Announcements**
-### 3. **Feedback System**
-### 4. **Profile Management**
+**Token Management**:
+- Tokens expire after 8 days
+- No refresh mechanism (re-login required)
+- Store tokens securely in mobile app
 
 ---
 
-## 🔐 Authentication Endpoints
+## 🔐 **Authentication Endpoints**
 
 ### `POST /auth/login/access-token`
 **Login and get access token**
 - **Description**: Authenticate user and receive JWT token
 - **Access**: Public
-- **Body**: `username`, `password` (form data)
+- **Body**: Form data (`username`, `password`)
 - **Response**: 
   ```json
   {
@@ -77,7 +81,7 @@ Authorization: Bearer <your_jwt_token>
 
 ---
 
-## 👤 User Profile Endpoints
+## 👤 **User Profile Endpoints**
 
 ### `GET /users/me`
 **Get current user profile**
@@ -87,9 +91,10 @@ Authorization: Bearer <your_jwt_token>
   ```json
   {
     "user_id": 1,
-    "username": "resident1",
+    "username": "cudan0101@hongloan5c.vn",
     "role": "resident",
-    "household_id": 5,
+    "household_id": 1,
+    "building_id": 1,
     "created_at": "2024-01-01T00:00:00Z",
     "updated_at": "2024-01-01T00:00:00Z"
   }
@@ -120,7 +125,7 @@ Authorization: Bearer <your_jwt_token>
 
 ---
 
-## 🏠 Household Information
+## 🏠 **Household Information**
 
 ### `GET /households/me/profile`
 **Get household profile**
@@ -129,19 +134,24 @@ Authorization: Bearer <your_jwt_token>
 - **Response**: 
   ```json
   {
-    "household_id": 5,
-    "household_code": "A-01-01",
-    "building": "A",
-    "unit_number": "01",
+    "household_id": 1,
+    "code": "HL5C-01-01",
+    "building": "Khu Dân Cư Hồng Loan 5C",
+    "building_id": 1,
     "floor": 1,
+    "unit": "01",
+    "head_name": "Nguyễn Văn An",
+    "phone": "0901234567",
     "status": "active",
-    "description": "Apartment description"
+    "note": null,
+    "created_at": "2024-01-01T00:00:00Z",
+    "updated_at": "2024-01-01T00:00:00Z"
   }
   ```
 
 ---
 
-## 📢 Notices & Announcements
+## 📢 **Notices & Announcements**
 
 ### `GET /notices/`
 **Get notices for current household**
@@ -156,10 +166,12 @@ Authorization: Bearer <your_jwt_token>
     "data": [
       {
         "notice_id": 1,
-        "title": "Building Maintenance Notice",
+        "title": "Thông báo bảo trì tòa nhà",
         "content": "Scheduled maintenance on...",
         "created_at": "2024-01-01T00:00:00Z",
-        "created_by_user_id": 1
+        "created_by_user_id": 1,
+        "delivered_at": "2024-01-01T00:00:00Z",
+        "read_at": null
       }
     ],
     "count": 25
@@ -173,9 +185,21 @@ Authorization: Bearer <your_jwt_token>
 - **Path**: `notice_id` (int)
 - **Response**: Detailed notice information
 
+### `POST /notices/{notice_id}/mark-read`
+**Mark notice as read**
+- **Description**: Mark a notice as read by current user's household
+- **Access**: Authenticated (Resident only)
+- **Path**: `notice_id` (int)
+- **Response**: 
+  ```json
+  {
+    "message": "Notice marked as read"
+  }
+  ```
+
 ---
 
-## 📝 Feedback System
+## 📝 **Feedback System**
 
 ### `GET /feedbacks/categories`
 **Get feedback categories**
@@ -186,8 +210,13 @@ Authorization: Bearer <your_jwt_token>
   [
     {
       "category_id": 1,
-      "name": "Maintenance",
-      "description": "Building maintenance issues"
+      "name": "Bảo trì",
+      "description": "Các vấn đề bảo trì tòa nhà"
+    },
+    {
+      "category_id": 2,
+      "name": "An ninh",
+      "description": "Các vấn đề về an ninh"
     }
   ]
   ```
@@ -201,8 +230,13 @@ Authorization: Bearer <your_jwt_token>
   [
     {
       "status_id": 1,
-      "name": "Submitted",
-      "description": "Feedback has been submitted"
+      "name": "Đã gửi",
+      "description": "Phản hồi đã được gửi"
+    },
+    {
+      "status_id": 2,
+      "name": "Đang xử lý",
+      "description": "Phản hồi đang được xử lý"
     }
   ]
   ```
@@ -214,10 +248,11 @@ Authorization: Bearer <your_jwt_token>
 - **Body**: 
   ```json
   {
-    "title": "Broken Elevator",
-    "description": "The elevator in building A is not working",
+    "title": "Thang máy bị hỏng",
+    "description": "Thang máy ở tòa nhà không hoạt động",
     "category_id": 1,
     "priority_level": "high",
+    "building_id": 1,
     "attachments": ["file1.jpg", "file2.pdf"]  // Optional
   }
   ```
@@ -235,11 +270,12 @@ Authorization: Bearer <your_jwt_token>
     "data": [
       {
         "feedback_id": 1,
-        "title": "Broken Elevator",
-        "description": "The elevator in building A is not working",
+        "title": "Thang máy bị hỏng",
+        "description": "Thang máy ở tòa nhà không hoạt động",
         "status_id": 1,
         "category_id": 1,
         "priority_level": "high",
+        "building_id": 1,
         "created_at": "2024-01-01T00:00:00Z",
         "updated_at": "2024-01-01T00:00:00Z"
       }
@@ -270,7 +306,7 @@ Authorization: Bearer <your_jwt_token>
 
 ---
 
-## 🚀 Mobile App Integration Examples
+## 🚀 **Mobile App Integration Examples**
 
 ### **App Startup Flow**
 ```javascript
@@ -284,8 +320,10 @@ const response = await fetch('/api/v1/auth/login/test-token', {
 if (response.ok) {
   const userInfo = await response.json();
   // User is authenticated, proceed to main app
+  console.log('User authenticated:', userInfo.username);
 } else {
   // Token invalid, redirect to login
+  console.log('Token invalid, redirecting to login');
 }
 ```
 
@@ -293,8 +331,8 @@ if (response.ok) {
 ```javascript
 // 1. Login
 const formData = new FormData();
-formData.append('username', 'resident1');
-formData.append('password', 'password123');
+formData.append('username', 'cudan0101@hongloan5c.vn');
+formData.append('password', 'Password@123');
 
 const loginResponse = await fetch('/api/v1/auth/login/access-token', {
   method: 'POST',
@@ -314,6 +352,7 @@ const profileResponse = await fetch('/api/v1/users/me', {
 });
 
 const userProfile = await profileResponse.json();
+console.log('User profile:', userProfile);
 ```
 
 ### **Fetch Notices**
@@ -325,16 +364,31 @@ const noticesResponse = await fetch('/api/v1/notices/?skip=0&limit=20', {
 });
 
 const notices = await noticesResponse.json();
+console.log('Notices:', notices.data);
 // Display notices in mobile UI
+```
+
+### **Mark Notice as Read**
+```javascript
+const markReadResponse = await fetch(`/api/v1/notices/${noticeId}/mark-read`, {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const result = await markReadResponse.json();
+console.log('Notice marked as read:', result.message);
 ```
 
 ### **Submit Feedback**
 ```javascript
 const feedbackData = {
-  title: "Broken Elevator",
-  description: "The elevator in building A is not working properly",
+  title: "Thang máy bị hỏng",
+  description: "Thang máy ở tòa nhà không hoạt động đúng cách",
   category_id: 1,
-  priority_level: "high"
+  priority_level: "high",
+  building_id: 1  // Required field
 };
 
 const feedbackResponse = await fetch('/api/v1/feedbacks/', {
@@ -347,21 +401,34 @@ const feedbackResponse = await fetch('/api/v1/feedbacks/', {
 });
 
 const newFeedback = await feedbackResponse.json();
+console.log('Feedback submitted:', newFeedback);
+```
+
+### **Get Household Profile**
+```javascript
+const householdResponse = await fetch('/api/v1/households/me/profile', {
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const household = await householdResponse.json();
+console.log('Household info:', household);
 ```
 
 ---
 
-## 🔒 Security Considerations
+## 🔒 **Security Considerations**
 
 ### **Token Management**
 - Store JWT tokens securely (use secure storage)
-- Implement token refresh logic
-- Handle token expiration gracefully
+- Handle token expiration gracefully (8-day expiry)
+- Implement automatic logout on token expiry
 
 ### **Error Handling**
 - Implement proper error handling for network failures
 - Handle authentication errors (401, 403)
-- Provide user-friendly error messages
+- Provide user-friendly error messages in Vietnamese
 
 ### **Data Validation**
 - Validate user input before sending to API
@@ -370,7 +437,7 @@ const newFeedback = await feedbackResponse.json();
 
 ---
 
-## 📊 Response Formats
+## 📊 **Response Formats**
 
 ### **Success Response**
 ```json
@@ -390,42 +457,80 @@ const newFeedback = await feedbackResponse.json();
 ### **Message Response**
 ```json
 {
-  "message": "Success message"
+  "message": "Success message in Vietnamese"
 }
 ```
 
 ---
 
-## 🎯 Mobile-Specific Considerations
+## 🎯 **Mobile-Specific Considerations**
 
 ### **Offline Support**
 - Cache notices for offline reading
 - Queue feedback submissions for when connection is restored
 - Store user profile locally
+- Cache feedback categories and statuses
 
 ### **Performance**
 - Implement pagination for large data sets
 - Use appropriate image compression for attachments
 - Implement lazy loading for notices and feedback history
+- Cache frequently accessed data
 
 ### **User Experience**
 - Provide loading states for all API calls
 - Implement pull-to-refresh for notices
 - Show clear feedback on successful submissions
+- Handle network timeouts gracefully
+
+### **Building Context**
+- All residents belong to a specific building
+- Feedback submissions require `building_id`
+- Notices are building-scoped
+- Household profiles include building information
 
 ---
 
-## 📱 Mobile App Features Summary
+## 📱 **Mobile App Features Summary**
 
 | Feature | Endpoint | Description |
 |---------|----------|-------------|
 | **Authentication** | `/auth/login/access-token` | Login and get token |
+| **Token Validation** | `/auth/login/test-token` | Validate stored token |
 | **Profile** | `/users/me` | Get/update user profile |
+| **Password Change** | `/users/me/password` | Change password |
 | **Household** | `/households/me/profile` | Get household info |
 | **Notices** | `/notices/` | Get household notices |
+| **Mark Read** | `/notices/{id}/mark-read` | Mark notice as read |
 | **Feedback** | `/feedbacks/` | Submit feedback |
 | **History** | `/feedbacks/me/history` | View feedback history |
 | **Categories** | `/feedbacks/categories` | Get feedback categories |
 | **Statuses** | `/feedbacks/statuses` | Get feedback statuses |
 
-This API provides everything needed for a comprehensive mobile apartment management application focused on resident needs.
+---
+
+## 🧪 **Test Credentials**
+
+### **Sample Resident Users**
+| Username | Password | Role | Household | Building ID |
+|----------|----------|------|-----------|-------------|
+| `cudan0101@hongloan5c.vn` | `Password@123` | `resident` | HL5C-01-01 | `1` |
+| `cudan0205@hongloan5c.vn` | `Password@123` | `resident` | HL5C-02-05 | `1` |
+| `cudan0310@hongloan5c.vn` | `Password@123` | `resident` | HL5C-03-10 | `1` |
+
+### **Sample Data**
+- **Building**: "Khu Dân Cư Hồng Loan 5C" (ID: 1)
+- **Feedback Categories**: Bảo trì, An ninh, Vệ sinh, Khác
+- **Feedback Statuses**: Đã gửi, Đang xử lý, Đã hoàn thành, Đã hủy
+
+---
+
+## 📚 **Related Documentation**
+
+- [API Endpoints](./API_ENDPOINTS.md) - Complete API documentation
+- [API Test Guide](./API_TEST.md) - Testing endpoints with sample data
+- [Building Management API](./BUILDING_MANAGEMENT_API.md) - Admin features (not for mobile)
+
+---
+
+**This mobile API provides everything needed for a comprehensive resident-focused mobile apartment management application! 📱✨**

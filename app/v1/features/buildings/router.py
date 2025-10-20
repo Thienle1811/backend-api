@@ -166,3 +166,13 @@ def get_floor_plan(
         logger.error(f"❌ Error type: {type(e).__name__}")
         logger.error(f"❌ Error message: {str(e)}")
         raise
+
+
+@router.get("/{building_id}/floor-plan-dynamic")
+def get_dynamic_floor_plan(
+    building_id: int,
+    current_user: CurrentAdminUser,
+    buildings_service: BuildingsService = Depends(get_buildings_service)
+) -> Any:
+    """Get dynamic floor plan data generated from building structure and household data (Admin only)"""
+    return buildings_service.get_dynamic_floor_plan(building_id)

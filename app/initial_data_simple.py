@@ -5,6 +5,7 @@ Creates default data for the apartment management system
 
 import sys
 import logging
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Add the project root to Python path
@@ -21,7 +22,9 @@ from app.core.security import get_password_hash  # noqa: E402
 from app.v1.features.auth.models import User  # noqa: E402
 from app.v1.features.buildings.models import Building  # noqa: E402
 from app.v1.features.households.models import Household  # noqa: E402
-from app.v1.features.feedbacks.models import FeedbackCategory, FeedbackStatus  # noqa: E402
+from app.v1.features.feedbacks.models import FeedbackCategory, FeedbackStatus, Feedback  # noqa: E402
+from app.v1.features.notices.models import Notice, NotificationTarget  # noqa: E402
+from app.core.models import PriorityLevel  # noqa: E402
 
 # Set up logging
 logger = logging.getLogger(__name__)
@@ -66,18 +69,19 @@ def create_root_admin_user(session: Session) -> User:
 
 
 def create_building(session: Session) -> Building:
-    """Create the Khu Dân Cư Hồng Loan 5C building"""
+    """Create the Khu Dân Cư Hồng Loan 5C building with ID = 1"""
     logger.info("🏢 Creating building...")
     
-    # Check if building already exists
-    statement = select(Building).where(Building.name == "Khu Dân Cư Hồng Loan 5C")
-    existing_building = session.exec(statement).first()
+    # Check if building with ID 1 already exists
+    existing_building = session.get(Building, 1)
     
     if existing_building:
-        logger.info("✅ Building already exists")
+        logger.info(f"✅ Building already exists: {existing_building.name} (ID: {existing_building.building_id})")
         return existing_building
     
+    # Create building with explicit ID = 1
     building = Building(
+        building_id=1,  # Force Building ID = 1
         name="Khu Dân Cư Hồng Loan 5C",
         address="Đường Nguyễn Văn Linh, Phường Hưng Lợi, Quận Ninh Kiều, Cần Thơ",
         description="Khu dân cư hiện đại với đầy đủ tiện ích",
@@ -90,7 +94,7 @@ def create_building(session: Session) -> Building:
     session.commit()
     session.refresh(building)
     
-    logger.info(f"✅ Building created: {building.name}")
+    logger.info(f"✅ Building created: {building.name} (ID: {building.building_id})")
     return building
 
 
@@ -122,7 +126,6 @@ def create_sample_households(session: Session, building_id: int) -> list[Househo
         existing = session.exec(statement).first()
         
         if existing:
-            logger.info(f"✅ Household {code} already exists")
             created_households.append(existing)
             continue
         
@@ -142,7 +145,6 @@ def create_sample_households(session: Session, building_id: int) -> list[Househo
         session.commit()
         session.refresh(household)
         created_households.append(household)
-        logger.info(f"✅ Household created: {code} - {data['head']}")
     
     return created_households
 
@@ -167,7 +169,6 @@ def create_sample_users(session: Session, households: list[Household], building_
         existing = session.exec(statement).first()
         
         if existing:
-            logger.info(f"✅ User {username} already exists")
             created_users.append(existing)
             continue
         
@@ -183,7 +184,6 @@ def create_sample_users(session: Session, households: list[Household], building_
         session.commit()
         session.refresh(user)
         created_users.append(user)
-        logger.info(f"✅ User created: {username} for {household.code}")
     
     return created_users
 
@@ -195,7 +195,13 @@ def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
     categories_data = [
         "Bảo trì - Sửa chữa",
         "An ninh",
-        "Vệ sinh"
+        "Vệ sinh",
+        "Điện nước",
+        "Internet - WiFi",
+        "Thang máy",
+        "Bãi đỗ xe",
+        "Tiếng ồn",
+        "Khác"
     ]
     
     created_categories = []
@@ -206,7 +212,6 @@ def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
         existing = session.exec(statement).first()
         
         if existing:
-            logger.info(f"✅ Category '{name}' already exists")
             created_categories.append(existing)
             continue
         
@@ -215,7 +220,6 @@ def create_feedback_categories(session: Session) -> list[FeedbackCategory]:
         session.commit()
         session.refresh(category)
         created_categories.append(category)
-        logger.info(f"✅ Category created: {name}")
     
     return created_categories
 
@@ -239,7 +243,6 @@ def create_feedback_statuses(session: Session) -> list[FeedbackStatus]:
         existing = session.exec(statement).first()
         
         if existing:
-            logger.info(f"✅ Status '{name}' already exists")
             created_statuses.append(existing)
             continue
         
@@ -248,9 +251,269 @@ def create_feedback_statuses(session: Session) -> list[FeedbackStatus]:
         session.commit()
         session.refresh(status)
         created_statuses.append(status)
-        logger.info(f"✅ Status created: {name}")
     
     return created_statuses
+
+
+def create_sample_feedbacks(session: Session, households: list[Household], categories: list[FeedbackCategory], statuses: list[FeedbackStatus], building_id: int, users: list[User]) -> list[Feedback]:
+    """Create sample feedbacks with Vietnamese content"""
+    logger.info("📝 Creating sample feedbacks...")
+    
+    # Sample feedback data (Vietnamese content)
+    feedbacks_data = [
+        {
+            "title": "Thang máy bị hỏng",
+            "content": "Thang máy ở tầng 1 không hoạt động từ sáng nay. Cần sửa chữa gấp để cư dân có thể di chuyển.",
+            "priority": PriorityLevel.HIGH,
+            "category": "Thang máy",
+            "status": "Đã tiếp nhận",
+            "household_code": "HL5C-01-01"
+        },
+        {
+            "title": "Cửa ra vào bị hỏng khóa",
+            "content": "Cửa chính của tòa nhà bị hỏng khóa, không thể đóng mở bình thường. Có thể gây mất an ninh.",
+            "priority": PriorityLevel.HIGH,
+            "category": "An ninh",
+            "status": "Đang xử lý",
+            "household_code": "HL5C-02-05"
+        },
+        {
+            "title": "Hành lang bẩn",
+            "content": "Hành lang tầng 3 có nhiều rác và bụi bẩn. Cần vệ sinh thường xuyên hơn.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Vệ sinh",
+            "status": "Đã hoàn thành",
+            "household_code": "HL5C-03-10"
+        },
+        {
+            "title": "Đèn hành lang không sáng",
+            "content": "Nhiều đèn hành lang ở tầng 5 bị hỏng, gây khó khăn khi đi lại vào buổi tối.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Bảo trì - Sửa chữa",
+            "status": "Đã tiếp nhận",
+            "household_code": "HL5C-04-15"
+        },
+        {
+            "title": "Thùng rác đầy",
+            "content": "Thùng rác ở sảnh chính đã đầy và có mùi hôi. Cần thu gom rác thường xuyên hơn.",
+            "priority": PriorityLevel.LOW,
+            "category": "Vệ sinh",
+            "status": "Đang xử lý",
+            "household_code": "HL5C-05-02"
+        },
+        {
+            "title": "Mất nước",
+            "content": "Căn hộ không có nước từ sáng nay. Có thể do đường ống nước bị hỏng.",
+            "priority": PriorityLevel.HIGH,
+            "category": "Điện nước",
+            "status": "Đang xử lý",
+            "household_code": "HL5C-06-08"
+        },
+        {
+            "title": "WiFi chậm",
+            "content": "Tốc độ internet rất chậm, không thể làm việc online. Cần kiểm tra hệ thống WiFi.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Internet - WiFi",
+            "status": "Đã tiếp nhận",
+            "household_code": "HL5C-07-12"
+        },
+        {
+            "title": "Xe máy bị trộm",
+            "content": "Xe máy của tôi bị mất trong bãi đỗ xe tầng hầm. Cần tăng cường an ninh.",
+            "priority": PriorityLevel.HIGH,
+            "category": "An ninh",
+            "status": "Đã tiếp nhận",
+            "household_code": "HL5C-08-18"
+        },
+        {
+            "title": "Tiếng ồn từ căn hộ trên",
+            "content": "Căn hộ tầng trên có tiếng ồn lớn vào ban đêm, ảnh hưởng đến giấc ngủ.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Tiếng ồn",
+            "status": "Đang xử lý",
+            "household_code": "HL5C-09-06"
+        },
+        {
+            "title": "Bãi đỗ xe bị chiếm dụng",
+            "content": "Có xe lạ đỗ ở vị trí của tôi trong bãi đỗ xe. Cần quản lý chặt chẽ hơn.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Bãi đỗ xe",
+            "status": "Đã hoàn thành",
+            "household_code": "HL5C-10-20"
+        },
+        {
+            "title": "Thang máy có mùi hôi",
+            "content": "Thang máy có mùi hôi khó chịu, có thể do hệ thống thông gió bị hỏng.",
+            "priority": PriorityLevel.LOW,
+            "category": "Thang máy",
+            "status": "Đã tiếp nhận",
+            "household_code": "HL5C-01-01"
+        },
+        {
+            "title": "Mất điện",
+            "content": "Căn hộ bị mất điện từ chiều nay. Cần kiểm tra hệ thống điện.",
+            "priority": PriorityLevel.HIGH,
+            "category": "Điện nước",
+            "status": "Đang xử lý",
+            "household_code": "HL5C-02-05"
+        },
+        {
+            "title": "Cửa sổ bị hỏng",
+            "content": "Cửa sổ phòng khách bị hỏng khóa, không thể đóng được. Cần sửa chữa.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Bảo trì - Sửa chữa",
+            "status": "Đã tiếp nhận",
+            "household_code": "HL5C-03-10"
+        },
+        {
+            "title": "Nước rò rỉ từ trần",
+            "content": "Có nước rò rỉ từ trần nhà, có thể do căn hộ trên bị rò nước.",
+            "priority": PriorityLevel.HIGH,
+            "category": "Điện nước",
+            "status": "Đang xử lý",
+            "household_code": "HL5C-04-15"
+        },
+        {
+            "title": "WiFi không kết nối được",
+            "content": "Không thể kết nối WiFi từ sáng nay. Cần kiểm tra router.",
+            "priority": PriorityLevel.MEDIUM,
+            "category": "Internet - WiFi",
+            "status": "Đã hoàn thành",
+            "household_code": "HL5C-05-02"
+        }
+    ]
+    
+    created_feedbacks = []
+    
+    for data in feedbacks_data:
+        # Find household by code
+        household = next((h for h in households if h.code == data['household_code']), None)
+        if not household:
+            logger.warning(f"⚠️ Household {data['household_code']} not found, skipping feedback")
+            continue
+        
+        # Find category by name
+        category = next((c for c in categories if c.name == data['category']), None)
+        if not category:
+            logger.warning(f"⚠️ Category {data['category']} not found, skipping feedback")
+            continue
+        
+        # Find status by name
+        status = next((s for s in statuses if s.name == data['status']), None)
+        if not status:
+            logger.warning(f"⚠️ Status {data['status']} not found, skipping feedback")
+            continue
+        
+        # Find user by household
+        user = next((u for u in users if u.household_id == household.household_id), None)
+        if not user:
+            logger.warning(f"⚠️ User for household {data['household_code']} not found, skipping feedback")
+            continue
+        
+        # Check if feedback already exists
+        statement = select(Feedback).where(
+            Feedback.title == data['title'],
+            Feedback.household_id == household.household_id
+        )
+        existing = session.exec(statement).first()
+        
+        if existing:
+            created_feedbacks.append(existing)
+            continue
+        
+        feedback = Feedback(
+            title=data['title'],
+            content=data['content'],
+            priority=data['priority'],
+            household_id=household.household_id,
+            building_id=building_id,
+            category_id=category.category_id,
+            status_id=status.status_id,
+            created_by_user_id=user.user_id
+        )
+        
+        session.add(feedback)
+        session.commit()
+        session.refresh(feedback)
+        created_feedbacks.append(feedback)
+    
+    return created_feedbacks
+
+
+def create_sample_notices(session: Session, admin_user: User, households: list[Household], building_id: int) -> list[Notice]:
+    """Create sample notices with Vietnamese content"""
+    logger.info("📢 Creating sample notices...")
+    
+    # Sample notices data (Vietnamese content)
+    notices_data = [
+        {
+            "title": "Thông báo bảo trì thang máy",
+            "content": "Kính gửi quý cư dân,\n\nChúng tôi thông báo sẽ tiến hành bảo trì thang máy từ ngày 15/01/2024 đến ngày 17/01/2024. Trong thời gian này, thang máy có thể tạm ngưng hoạt động.\n\nMong quý cư dân thông cảm và sử dụng cầu thang bộ trong thời gian bảo trì.\n\nTrân trọng,\nBan quản lý tòa nhà"
+        },
+        {
+            "title": "Thông báo về an ninh",
+            "content": "Kính gửi quý cư dân,\n\nĐể đảm bảo an ninh cho toàn bộ tòa nhà, chúng tôi khuyến cáo:\n\n1. Luôn khóa cửa khi ra khỏi căn hộ\n2. Không cho người lạ vào tòa nhà\n3. Báo cáo ngay các hành vi đáng ngờ\n\nMọi thông tin liên hệ: 0901234567\n\nTrân trọng,\nBan quản lý tòa nhà"
+        },
+        {
+            "title": "Thông báo thu phí dịch vụ",
+            "content": "Kính gửi quý cư dân,\n\nThông báo thu phí dịch vụ tháng 01/2024:\n\n- Phí quản lý: 50,000 VNĐ/tháng\n- Phí vệ sinh: 30,000 VNĐ/tháng\n- Phí bảo trì: 20,000 VNĐ/tháng\n\nThời gian thu phí: Từ ngày 01/01/2024 đến 15/01/2024\nĐịa điểm: Văn phòng quản lý tầng 1\n\nTrân trọng,\nBan quản lý tòa nhà"
+        },
+        {
+            "title": "Thông báo cắt điện",
+            "content": "Kính gửi quý cư dân,\n\nThông báo cắt điện để bảo trì hệ thống điện:\n\n- Thời gian: 08:00 - 12:00 ngày 20/01/2024\n- Phạm vi: Toàn bộ tòa nhà\n\nMong quý cư dân chuẩn bị trước và thông cảm về sự bất tiện này.\n\nTrân trọng,\nBan quản lý tòa nhà"
+        },
+        {
+            "title": "Thông báo về dịch vụ internet",
+            "content": "Kính gửi quý cư dân,\n\nChúng tôi thông báo về việc nâng cấp hệ thống internet:\n\n- Tốc độ internet sẽ được tăng lên 100Mbps\n- Giá cước không thay đổi\n- Thời gian áp dụng: Từ ngày 25/01/2024\n\nMọi thắc mắc xin liên hệ: 0912345678\n\nTrân trọng,\nBan quản lý tòa nhà"
+        }
+    ]
+    
+    created_notices = []
+    
+    for data in notices_data:
+        # Check if notice already exists
+        statement = select(Notice).where(Notice.title == data['title'])
+        existing = session.exec(statement).first()
+        
+        if existing:
+            created_notices.append(existing)
+            continue
+        
+        notice = Notice(
+            title=data['title'],
+            content=data['content'],
+            created_by_user_id=admin_user.user_id
+        )
+        
+        session.add(notice)
+        session.commit()
+        session.refresh(notice)
+        created_notices.append(notice)
+        
+        # Create notification targets for all households
+        for household in households:
+            # Check if notification target already exists
+            target_statement = select(NotificationTarget).where(
+                NotificationTarget.notice_id == notice.notice_id,
+                NotificationTarget.household_id == household.household_id
+            )
+            existing_target = session.exec(target_statement).first()
+            
+            if existing_target:
+                continue
+            
+            notification_target = NotificationTarget(
+                notice_id=notice.notice_id,
+                household_id=household.household_id,
+                building_id=building_id,
+                delivered_at=datetime.now(timezone.utc)
+            )
+            
+            session.add(notification_target)
+        
+        session.commit()
+    
+    return created_notices
 
 
 def create_initial_data():
@@ -259,40 +522,37 @@ def create_initial_data():
     
     try:
         with Session(engine) as session:
-            logger.info("📊 Database session created successfully")
-            
             # 1. Create root admin user
-            logger.info("👤 Creating root admin user...")
             admin_user = create_root_admin_user(session)
             
             # 2. Create building
-            logger.info("🏢 Creating building...")
             building = create_building(session)
             
             # 3. Create feedback categories
-            logger.info("📂 Creating feedback categories...")
             categories = create_feedback_categories(session)
             
             # 4. Create feedback statuses
-            logger.info("📊 Creating feedback statuses...")
             statuses = create_feedback_statuses(session)
             
             # 5. Create sample households
-            logger.info("🏠 Creating sample households...")
             households = create_sample_households(session, building.building_id)
             
             # 6. Create sample users
-            logger.info("👥 Creating sample users...")
             users = create_sample_users(session, households, building.building_id)
+            
+            # 7. Create sample feedbacks
+            feedbacks = create_sample_feedbacks(session, households, categories, statuses, building.building_id, users)
+            
+            # 8. Create sample notices
+            notices = create_sample_notices(session, admin_user, households, building.building_id)
             
             logger.info("✅ Initial data creation completed successfully!")
             logger.info("📊 Summary:")
-            logger.info("   - 1 admin user")
-            logger.info(f"   - 1 building: {building.name}")
+            logger.info(f"   - Building: {building.name} (ID: {building.building_id})")
             logger.info(f"   - {len(households)} households")
             logger.info(f"   - {len(users)} resident users")
-            logger.info(f"   - {len(categories)} feedback categories")
-            logger.info(f"   - {len(statuses)} feedback statuses")
+            logger.info(f"   - {len(feedbacks)} sample feedbacks")
+            logger.info(f"   - {len(notices)} sample notices")
             
             return {
                 "admin_user": admin_user,
@@ -300,13 +560,13 @@ def create_initial_data():
                 "households": households,
                 "users": users,
                 "categories": categories,
-                "statuses": statuses
+                "statuses": statuses,
+                "feedbacks": feedbacks,
+                "notices": notices
             }
             
     except Exception as e:
         logger.error(f"❌ Initial data creation failed: {e}")
-        logger.error(f"❌ Error type: {type(e).__name__}")
-        logger.error(f"❌ Error details: {str(e)}")
         import traceback
         logger.error(f"❌ Full traceback: {traceback.format_exc()}")
         raise

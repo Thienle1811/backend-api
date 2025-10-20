@@ -37,7 +37,7 @@ class FeedbacksService:
     ) -> FeedbacksPublic:
         """Get feedbacks with optional filtering"""
         feedbacks, count = self.repository.get_feedbacks(
-            skip=skip, limit=limit, household_id=household_id, 
+            skip=skip, limit=limit, household_id=household_id,
             building_id=building_id, status_id=status_id, category_id=category_id
         )
         return FeedbacksPublic(data=feedbacks, count=count)
@@ -185,6 +185,53 @@ class FeedbacksService:
             category_stats[category.name] = count
 
         return {
+            "total_feedbacks": total_feedbacks,
+            "by_status": status_stats,
+            "by_category": category_stats,
+        }
+
+    def get_feedback_dashboard_stats_by_building(self, building_id: int) -> Dict[str, Any]:
+        """Get feedback statistics for a specific building dashboard"""
+        from sqlmodel import func, select
+        from app.v1.features.feedbacks.models import Feedback
+
+        # Get total feedbacks for this building
+        total_feedbacks = self.repository.session.exec(
+            select(func.count())
+            .select_from(Feedback)
+            .where(Feedback.building_id == building_id)
+        ).one()
+
+        # Get feedbacks by status for this building
+        status_stats = {}
+        statuses = self.repository.get_feedback_statuses()
+        for status in statuses:
+            count = self.repository.session.exec(
+                select(func.count())
+                .select_from(Feedback)
+                .where(
+                    Feedback.status_id == status.status_id,
+                    Feedback.building_id == building_id
+                )
+            ).one()
+            status_stats[status.name] = count
+
+        # Get feedbacks by category for this building
+        category_stats = {}
+        categories = self.repository.get_feedback_categories()
+        for category in categories:
+            count = self.repository.session.exec(
+                select(func.count())
+                .select_from(Feedback)
+                .where(
+                    Feedback.category_id == category.category_id,
+                    Feedback.building_id == building_id
+                )
+            ).one()
+            category_stats[category.name] = count
+
+        return {
+            "building_id": building_id,
             "total_feedbacks": total_feedbacks,
             "by_status": status_stats,
             "by_category": category_stats,
