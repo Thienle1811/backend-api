@@ -47,7 +47,7 @@ except Exception as e:
 
 
 def init_db(session: Session) -> None:
-    # Tables should be created with Alembic migrations
+    # Tables are created automatically by SQLModel.metadata.create_all()
     # But if you don't want to use migrations, create
     # the tables un-commenting the next lines
     # from sqlmodel import SQLModel
