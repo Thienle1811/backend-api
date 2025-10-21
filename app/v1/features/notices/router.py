@@ -145,46 +145,53 @@ def broadcast_notice_to_all_households(
 # =============================================================================
 
 
-@router.get("/", response_model=NoticesPublic)
+@router.get("/buildings/{building_id}/notices/", response_model=NoticesPublic)
 def read_notices_resident(
+    building_id: int,
     current_user: CurrentUser,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
     notices_service: NoticesService = Depends(get_notices_service),
 ) -> Any:
     """
-    Retrieve notices for current user's household.
+    Retrieve notices for current user's household in a specific building.
     Resident only.
     """
     return notices_service.get_notices_resident(
-        current_user=current_user, skip=skip, limit=limit
+        building_id=building_id, current_user=current_user, skip=skip, limit=limit
     )
 
 
-@router.get("/{notice_id}", response_model=NoticePublic)
+@router.get("/buildings/{building_id}/notices/{notice_id}", response_model=NoticePublic)
 def read_notice_resident(
+    building_id: int,
     notice_id: int,
     current_user: CurrentUser,
     notices_service: NoticesService = Depends(get_notices_service),
 ) -> Any:
     """
-    Get notice by ID for resident.
+    Get notice by ID for resident in a specific building.
     Resident only.
     """
-    return notices_service.get_notice_resident(notice_id=notice_id, current_user=current_user)
+    return notices_service.get_notice_resident(
+        building_id=building_id, notice_id=notice_id, current_user=current_user
+    )
 
 
-@router.post("/{notice_id}/mark-read", response_model=Message)
+@router.post("/buildings/{building_id}/notices/{notice_id}/mark-read", response_model=Message)
 def mark_notice_as_read(
+    building_id: int,
     notice_id: int,
     current_user: CurrentUser,
     notices_service: NoticesService = Depends(get_notices_service),
 ) -> Any:
     """
-    Mark notice as read by current user's household.
+    Mark notice as read by current user's household in a specific building.
     Resident only.
     """
-    return notices_service.mark_notice_as_read(notice_id=notice_id, current_user=current_user)
+    return notices_service.mark_notice_as_read(
+        building_id=building_id, notice_id=notice_id, current_user=current_user
+    )
 
 
 # =============================================================================

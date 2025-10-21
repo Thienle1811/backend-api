@@ -156,46 +156,53 @@ def read_feedbacks(
     )
 
 
-@router.post("/", response_model=FeedbackPublic)
+@router.post("/buildings/{building_id}/feedbacks/", response_model=FeedbackPublic)
 def create_feedback(
+    building_id: int,
     feedback_in: FeedbackCreate,
     current_user: CurrentUser,
     feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
 ) -> Any:
     """
-    Create new feedback.
+    Create new feedback for a specific building.
     Residents can create feedback for their household.
     """
-    return feedbacks_service.create_feedback(feedback_in=feedback_in, current_user=current_user)
+    return feedbacks_service.create_feedback(
+        building_id=building_id, feedback_in=feedback_in, current_user=current_user
+    )
 
 
-@router.get("/{feedback_id}", response_model=FeedbackPublic)
+@router.get("/buildings/{building_id}/feedbacks/{feedback_id}", response_model=FeedbackPublic)
 def read_feedback(
+    building_id: int,
     feedback_id: int,
     current_user: CurrentUser,
     feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
 ) -> Any:
     """
-    Get feedback by ID.
+    Get feedback by ID for a specific building.
     Residents can only see their own feedbacks.
     """
-    return feedbacks_service.get_feedback(feedback_id=feedback_id, current_user=current_user)
+    return feedbacks_service.get_feedback(
+        building_id=building_id, feedback_id=feedback_id, current_user=current_user
+    )
 
 
-@router.patch("/{feedback_id}", response_model=FeedbackPublic)
+@router.patch("/buildings/{building_id}/feedbacks/{feedback_id}", response_model=FeedbackPublic)
 def update_feedback(
+    building_id: int,
     feedback_id: int,
     feedback_in: FeedbackUpdate,
     current_user: CurrentUser,
     feedbacks_service: FeedbacksService = Depends(get_feedbacks_service),
 ) -> Any:
     """
-    Update feedback.
+    Update feedback for a specific building.
     Admins can update any feedback.
     Residents can only update their own feedbacks (limited fields).
     """
     return feedbacks_service.update_feedback(
-        feedback_id=feedback_id, feedback_in=feedback_in, current_user=current_user
+        building_id=building_id, feedback_id=feedback_id, feedback_in=feedback_in, current_user=current_user
     )
 
 

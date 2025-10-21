@@ -126,8 +126,8 @@ class NoticesService:
             "targets_created": len(created_targets),
         }
 
-    def get_notices_resident(self, current_user: User, skip: int = 0, limit: int = 100) -> NoticesPublic:
-        """Get notices for current user's household"""
+    def get_notices_resident(self, building_id: int, current_user: User, skip: int = 0, limit: int = 100) -> NoticesPublic:
+        """Get notices for current user's household in a specific building"""
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
@@ -138,6 +138,13 @@ class NoticesService:
             raise HTTPException(
                 status_code=404,
                 detail="Không có hộ gia đình nào được liên kết với người dùng này",
+            )
+
+        # Validate building_id matches user's building
+        if current_user.building_id != building_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Không có quyền truy cập thông báo của tòa nhà này",
             )
 
         notices, count = self.repository.get_notices_for_household(
@@ -145,8 +152,8 @@ class NoticesService:
         )
         return NoticesPublic(data=notices, count=count)
 
-    def get_notice_resident(self, notice_id: int, current_user: User) -> dict:
-        """Get notice by ID for resident"""
+    def get_notice_resident(self, building_id: int, notice_id: int, current_user: User) -> dict:
+        """Get notice by ID for resident in a specific building"""
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
@@ -157,6 +164,13 @@ class NoticesService:
             raise HTTPException(
                 status_code=404,
                 detail="Không có hộ gia đình nào được liên kết với người dùng này",
+            )
+
+        # Validate building_id matches user's building
+        if current_user.building_id != building_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Không có quyền truy cập thông báo của tòa nhà này",
             )
 
         # Verify notice exists and is targeted to user's household
@@ -175,8 +189,8 @@ class NoticesService:
 
         return notice
 
-    def mark_notice_as_read(self, notice_id: int, current_user: User) -> Message:
-        """Mark notice as read by current user's household"""
+    def mark_notice_as_read(self, building_id: int, notice_id: int, current_user: User) -> Message:
+        """Mark notice as read by current user's household in a specific building"""
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
@@ -187,6 +201,13 @@ class NoticesService:
             raise HTTPException(
                 status_code=404,
                 detail="Không có hộ gia đình nào được liên kết với người dùng này",
+            )
+
+        # Validate building_id matches user's building
+        if current_user.building_id != building_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Không có quyền truy cập thông báo của tòa nhà này",
             )
 
         success = self.repository.mark_notice_as_read(

@@ -42,8 +42,8 @@ class FeedbacksService:
         )
         return FeedbacksPublic(data=feedbacks, count=count)
 
-    def create_feedback(self, feedback_in: FeedbackCreate, current_user: User) -> dict:
-        """Create new feedback"""
+    def create_feedback(self, building_id: int, feedback_in: FeedbackCreate, current_user: User) -> dict:
+        """Create new feedback for a specific building"""
         if current_user.role != UserRole.RESIDENT:
             raise HTTPException(
                 status_code=403,
@@ -56,6 +56,13 @@ class FeedbacksService:
                 detail="Không có hộ gia đình nào được liên kết với người dùng này",
             )
 
+        # Validate building_id matches user's building
+        if current_user.building_id != building_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Không có quyền tạo phản hồi cho tòa nhà này",
+            )
+
         # Verify the feedback is for the user's household
         if feedback_in.household_id != current_user.household_id:
             raise HTTPException(
@@ -63,28 +70,26 @@ class FeedbacksService:
                 detail="Chỉ có thể tạo phản hồi cho hộ gia đình của bạn",
             )
 
-        # Auto-populate building_id from household if not provided
-        if not feedback_in.building_id:
-            from app.v1.features.households.models import Household
-            household = self.repository.session.get(Household, feedback_in.household_id)
-            if household:
-                feedback_in.building_id = household.building_id
-            else:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Không tìm thấy hộ gia đình"
-                )
+        # Set building_id from path parameter
+        feedback_in.building_id = building_id
 
         return self.repository.create_feedback(
             feedback_in=feedback_in,
             created_by_user_id=current_user.user_id,
         )
 
-    def get_feedback(self, feedback_id: int, current_user: User) -> dict:
-        """Get feedback by ID"""
+    def get_feedback(self, building_id: int, feedback_id: int, current_user: User) -> dict:
+        """Get feedback by ID for a specific building"""
         feedback = self.repository.get_feedback(feedback_id=feedback_id)
         if not feedback:
             raise HTTPException(status_code=404, detail="Không tìm thấy phản hồi")
+
+        # Validate building_id matches feedback's building
+        if feedback.building_id != building_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Phản hồi không thuộc về tòa nhà này",
+            )
 
         # Residents can only see their own feedbacks
         if current_user.role == UserRole.RESIDENT:
@@ -96,11 +101,18 @@ class FeedbacksService:
 
         return feedback
 
-    def update_feedback(self, feedback_id: int, feedback_in: FeedbackUpdate, current_user: User) -> dict:
-        """Update feedback"""
+    def update_feedback(self, building_id: int, feedback_id: int, feedback_in: FeedbackUpdate, current_user: User) -> dict:
+        """Update feedback for a specific building"""
         feedback = self.repository.get_feedback(feedback_id=feedback_id)
         if not feedback:
             raise HTTPException(status_code=404, detail="Không tìm thấy phản hồi")
+
+        # Validate building_id matches feedback's building
+        if feedback.building_id != building_id:
+            raise HTTPException(
+                status_code=403,
+                detail="Phản hồi không thuộc về tòa nhà này",
+            )
 
         if current_user.role == UserRole.RESIDENT:
             # Residents can only update their own feedbacks

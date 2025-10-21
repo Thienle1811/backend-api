@@ -153,10 +153,11 @@ Authorization: Bearer <your_jwt_token>
 
 ## 📢 **Notices & Announcements**
 
-### `GET /notices/`
-**Get notices for current household**
-- **Description**: Retrieve notices targeted to current user's household
+### `GET /buildings/{building_id}/notices/`
+**Get notices for current household in a specific building**
+- **Description**: Retrieve notices targeted to current user's household within a specific building
 - **Access**: Authenticated (Resident only)
+- **Path Parameters**: `building_id` (int) - Must match user's building
 - **Query Parameters**:
   - `skip` (int): Pagination offset (default: 0)
   - `limit` (int): Results per page (default: 100, max: 1000)
@@ -178,18 +179,22 @@ Authorization: Bearer <your_jwt_token>
   }
   ```
 
-### `GET /notices/{notice_id}`
+### `GET /buildings/{building_id}/notices/{notice_id}`
 **Get specific notice details**
 - **Description**: Retrieve detailed information about a specific notice
 - **Access**: Authenticated (Resident only)
-- **Path**: `notice_id` (int)
+- **Path Parameters**: 
+  - `building_id` (int) - Must match user's building
+  - `notice_id` (int)
 - **Response**: Detailed notice information
 
-### `POST /notices/{notice_id}/mark-read`
+### `POST /buildings/{building_id}/notices/{notice_id}/mark-read`
 **Mark notice as read**
 - **Description**: Mark a notice as read by current user's household
 - **Access**: Authenticated (Resident only)
-- **Path**: `notice_id` (int)
+- **Path Parameters**: 
+  - `building_id` (int) - Must match user's building
+  - `notice_id` (int)
 - **Response**: 
   ```json
   {
@@ -203,56 +208,53 @@ Authorization: Bearer <your_jwt_token>
 
 ### `GET /feedbacks/categories`
 **Get feedback categories**
-- **Description**: Retrieve available feedback categories
+- **Description**: Retrieve available feedback categories (global across all buildings)
 - **Access**: Public
 - **Response**: 
   ```json
   [
     {
       "category_id": 1,
-      "name": "Bảo trì",
-      "description": "Các vấn đề bảo trì tòa nhà"
+      "name": "Bảo trì"
     },
     {
       "category_id": 2,
-      "name": "An ninh",
-      "description": "Các vấn đề về an ninh"
+      "name": "An ninh"
     }
   ]
   ```
 
 ### `GET /feedbacks/statuses`
 **Get feedback statuses**
-- **Description**: Retrieve available feedback statuses
+- **Description**: Retrieve available feedback statuses (global across all buildings)
 - **Access**: Public
 - **Response**: 
   ```json
   [
     {
       "status_id": 1,
-      "name": "Đã gửi",
-      "description": "Phản hồi đã được gửi"
+      "name": "Đã gửi"
     },
     {
       "status_id": 2,
-      "name": "Đang xử lý",
-      "description": "Phản hồi đang được xử lý"
+      "name": "Đang xử lý"
     }
   ]
   ```
 
-### `POST /feedbacks/`
+### `POST /buildings/{building_id}/feedbacks/`
 **Submit new feedback**
-- **Description**: Create new feedback submission
+- **Description**: Create new feedback submission for a specific building
 - **Access**: Authenticated (Resident only)
+- **Path Parameters**: `building_id` (int) - Must match user's building
 - **Body**: 
   ```json
   {
     "title": "Thang máy bị hỏng",
-    "description": "Thang máy ở tòa nhà không hoạt động",
+    "content": "Thang máy ở tòa nhà không hoạt động",
     "category_id": 1,
-    "priority_level": "high",
-    "building_id": 1,
+    "priority": "high",
+    "household_id": 1,
     "attachments": ["file1.jpg", "file2.pdf"]  // Optional
   }
   ```
@@ -271,10 +273,10 @@ Authorization: Bearer <your_jwt_token>
       {
         "feedback_id": 1,
         "title": "Thang máy bị hỏng",
-        "description": "Thang máy ở tòa nhà không hoạt động",
+        "content": "Thang máy ở tòa nhà không hoạt động",
         "status_id": 1,
         "category_id": 1,
-        "priority_level": "high",
+        "priority": "high",
         "building_id": 1,
         "created_at": "2024-01-01T00:00:00Z",
         "updated_at": "2024-01-01T00:00:00Z"
@@ -284,23 +286,27 @@ Authorization: Bearer <your_jwt_token>
   }
   ```
 
-### `GET /feedbacks/{feedback_id}`
+### `GET /buildings/{building_id}/feedbacks/{feedback_id}`
 **Get specific feedback details**
 - **Description**: Retrieve detailed information about a specific feedback
 - **Access**: Authenticated (Resident can only see own feedbacks)
-- **Path**: `feedback_id` (int)
+- **Path Parameters**: 
+  - `building_id` (int) - Must match user's building
+  - `feedback_id` (int)
 - **Response**: Detailed feedback information
 
-### `PATCH /feedbacks/{feedback_id}`
+### `PATCH /buildings/{building_id}/feedbacks/{feedback_id}`
 **Update feedback**
 - **Description**: Update feedback (limited fields for residents)
 - **Access**: Authenticated (Resident can only update own feedbacks)
-- **Path**: `feedback_id` (int)
+- **Path Parameters**: 
+  - `building_id` (int) - Must match user's building
+  - `feedback_id` (int)
 - **Body**: 
   ```json
   {
     "title": "Updated title",
-    "description": "Updated description"
+    "content": "Updated description"
   }
   ```
 
@@ -321,6 +327,7 @@ if (response.ok) {
   const userInfo = await response.json();
   // User is authenticated, proceed to main app
   console.log('User authenticated:', userInfo.username);
+  console.log('User building ID:', userInfo.building_id);
 } else {
   // Token invalid, redirect to login
   console.log('Token invalid, redirecting to login');
@@ -353,11 +360,13 @@ const profileResponse = await fetch('/api/v1/users/me', {
 
 const userProfile = await profileResponse.json();
 console.log('User profile:', userProfile);
+console.log('Building ID:', userProfile.building_id);
 ```
 
 ### **Fetch Notices**
 ```javascript
-const noticesResponse = await fetch('/api/v1/notices/?skip=0&limit=20', {
+const buildingId = userProfile.building_id;
+const noticesResponse = await fetch(`/api/v1/buildings/${buildingId}/notices/?skip=0&limit=20`, {
   headers: {
     'Authorization': `Bearer ${token}`
   }
@@ -370,7 +379,7 @@ console.log('Notices:', notices.data);
 
 ### **Mark Notice as Read**
 ```javascript
-const markReadResponse = await fetch(`/api/v1/notices/${noticeId}/mark-read`, {
+const markReadResponse = await fetch(`/api/v1/buildings/${buildingId}/notices/${noticeId}/mark-read`, {
   method: 'POST',
   headers: {
     'Authorization': `Bearer ${token}`
@@ -385,13 +394,13 @@ console.log('Notice marked as read:', result.message);
 ```javascript
 const feedbackData = {
   title: "Thang máy bị hỏng",
-  description: "Thang máy ở tòa nhà không hoạt động đúng cách",
+  content: "Thang máy ở tòa nhà không hoạt động đúng cách",
   category_id: 1,
-  priority_level: "high",
-  building_id: 1  // Required field
+  priority: "high",
+  household_id: userProfile.household_id
 };
 
-const feedbackResponse = await fetch('/api/v1/feedbacks/', {
+const feedbackResponse = await fetch(`/api/v1/buildings/${buildingId}/feedbacks/`, {
   method: 'POST',
   headers: {
     'Authorization': `Bearer ${token}`,
@@ -402,6 +411,18 @@ const feedbackResponse = await fetch('/api/v1/feedbacks/', {
 
 const newFeedback = await feedbackResponse.json();
 console.log('Feedback submitted:', newFeedback);
+```
+
+### **Get Feedback Categories**
+```javascript
+const categoriesResponse = await fetch('/api/v1/feedbacks/categories', {
+  headers: {
+    'Authorization': `Bearer ${token}`
+  }
+});
+
+const categories = await categoriesResponse.json();
+console.log('Available categories:', categories);
 ```
 
 ### **Get Household Profile**
@@ -485,9 +506,10 @@ console.log('Household info:', household);
 
 ### **Building Context**
 - All residents belong to a specific building
-- Feedback submissions require `building_id`
+- All building-scoped endpoints require `building_id` in the path
 - Notices are building-scoped
 - Household profiles include building information
+- Feedback categories and statuses are building-specific
 
 ---
 
@@ -500,9 +522,9 @@ console.log('Household info:', household);
 | **Profile** | `/users/me` | Get/update user profile |
 | **Password Change** | `/users/me/password` | Change password |
 | **Household** | `/households/me/profile` | Get household info |
-| **Notices** | `/notices/` | Get household notices |
-| **Mark Read** | `/notices/{id}/mark-read` | Mark notice as read |
-| **Feedback** | `/feedbacks/` | Submit feedback |
+| **Notices** | `/buildings/{building_id}/notices/` | Get household notices |
+| **Mark Read** | `/buildings/{building_id}/notices/{id}/mark-read` | Mark notice as read |
+| **Feedback** | `/buildings/{building_id}/feedbacks/` | Submit feedback |
 | **History** | `/feedbacks/me/history` | View feedback history |
 | **Categories** | `/feedbacks/categories` | Get feedback categories |
 | **Statuses** | `/feedbacks/statuses` | Get feedback statuses |
@@ -520,8 +542,39 @@ console.log('Household info:', household);
 
 ### **Sample Data**
 - **Building**: "Khu Dân Cư Hồng Loan 5C" (ID: 1)
-- **Feedback Categories**: Bảo trì, An ninh, Vệ sinh, Khác
-- **Feedback Statuses**: Đã gửi, Đang xử lý, Đã hoàn thành, Đã hủy
+- **Feedback Categories**: Bảo trì, An ninh, Vệ sinh, Khác (global across all buildings)
+- **Feedback Statuses**: Đã gửi, Đang xử lý, Đã hoàn thành, Đã hủy (global across all buildings)
+
+---
+
+## 🔄 **Migration Notes**
+
+### **Breaking Changes**
+The following endpoints have been updated to include `building_id` in the path:
+
+**Before:**
+- `GET /notices/` → `GET /buildings/{building_id}/notices/`
+- `GET /notices/{notice_id}` → `GET /buildings/{building_id}/notices/{notice_id}`
+- `POST /notices/{notice_id}/mark-read` → `POST /buildings/{building_id}/notices/{notice_id}/mark-read`
+- `POST /feedbacks/` → `POST /buildings/{building_id}/feedbacks/`
+- `GET /feedbacks/{feedback_id}` → `GET /buildings/{building_id}/feedbacks/{feedback_id}`
+- `PATCH /feedbacks/{feedback_id}` → `PATCH /buildings/{building_id}/feedbacks/{feedback_id}`
+
+**Unchanged Endpoints:**
+- `GET /users/me` ✓
+- `PATCH /users/me` ✓
+- `PATCH /users/me/password` ✓
+- `GET /households/me/profile` ✓
+- `GET /feedbacks/me/history` ✓
+- `GET /feedbacks/categories` ✓ (global)
+- `GET /feedbacks/statuses` ✓ (global)
+- All `/auth/*` endpoints ✓
+
+### **Frontend Migration Steps**
+1. **Update API calls** to include `building_id` from user profile
+2. **Update error handling** for building access validation
+3. **Update caching** to be building-specific
+4. **Test all endpoints** with the new building-scoped structure
 
 ---
 
@@ -533,4 +586,4 @@ console.log('Household info:', household);
 
 ---
 
-**This mobile API provides everything needed for a comprehensive resident-focused mobile apartment management application! 📱✨**
+**This mobile API provides everything needed for a comprehensive resident-focused mobile apartment management application with proper building-scoped operations! 📱✨**
