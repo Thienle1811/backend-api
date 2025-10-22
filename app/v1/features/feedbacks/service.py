@@ -53,7 +53,13 @@ class FeedbacksService:
         logger.info(f"🏠 User household_id: {current_user.household_id}")
         logger.info(f"🏢 User building_id: {current_user.building_id}")
         logger.info(f"🏢 Requested building_id: {building_id}")
-        logger.info(f"📝 Feedback household_id: {feedback_in.household_id}")
+        logger.info("📝 Feedback data validation:")
+        logger.info(f"   - title: {getattr(feedback_in, 'title', 'NOT_PROVIDED')}")
+        logger.info(f"   - content: {getattr(feedback_in, 'content', 'NOT_PROVIDED')}")
+        logger.info(f"   - category_id: {getattr(feedback_in, 'category_id', 'NOT_PROVIDED')}")
+        logger.info(f"   - household_id: {getattr(feedback_in, 'household_id', 'NOT_PROVIDED')}")
+        logger.info(f"   - building_id: {getattr(feedback_in, 'building_id', 'NOT_PROVIDED')}")
+        logger.info(f"   - priority: {getattr(feedback_in, 'priority', 'NOT_PROVIDED')}")
         
         if current_user.role != UserRole.RESIDENT:
             logger.warning(f"❌ Access denied: User {current_user.username} has role {current_user.role}, expected RESIDENT")

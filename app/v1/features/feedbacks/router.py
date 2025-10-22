@@ -167,9 +167,30 @@ def create_feedback(
     Create new feedback for a specific building.
     Residents can create feedback for their household.
     """
-    return feedbacks_service.create_feedback(
-        building_id=building_id, feedback_in=feedback_in, current_user=current_user
-    )
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info("🔍 Feedback creation request received")
+    logger.info("📊 Building ID from URL: %s", building_id)
+    logger.info("👤 Current user: %s (ID: %s)", current_user.username, current_user.user_id)
+    logger.info("📝 Feedback data received:")
+    logger.info(f"   - title: {getattr(feedback_in, 'title', 'NOT_PROVIDED')}")
+    logger.info(f"   - content: {getattr(feedback_in, 'content', 'NOT_PROVIDED')}")
+    logger.info(f"   - category_id: {getattr(feedback_in, 'category_id', 'NOT_PROVIDED')}")
+    logger.info(f"   - household_id: {getattr(feedback_in, 'household_id', 'NOT_PROVIDED')}")
+    logger.info(f"   - building_id: {getattr(feedback_in, 'building_id', 'NOT_PROVIDED')}")
+    logger.info(f"   - priority: {getattr(feedback_in, 'priority', 'NOT_PROVIDED')}")
+    
+    try:
+        result = feedbacks_service.create_feedback(
+            building_id=building_id, feedback_in=feedback_in, current_user=current_user
+        )
+        logger.info("✅ Feedback created successfully")
+        return result
+    except Exception as e:
+        logger.error(f"❌ Error creating feedback: {str(e)}")
+        logger.error(f"❌ Error type: {type(e).__name__}")
+        raise
 
 
 @router.get("/buildings/{building_id}/feedbacks/{feedback_id}", response_model=FeedbackPublic)
