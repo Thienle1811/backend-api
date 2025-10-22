@@ -52,6 +52,8 @@ class Settings(BaseSettings):
             "http://127.0.0.1:5173",  # Explicit 127.0.0.1
             "http://localhost:3000",  # Common React dev port
             "http://127.0.0.1:3000",  # Common React dev port
+            "http://localhost:8081",  # Common React dev port
+            "http://127.0.0.1:8081",  # Common React dev port
         ]
 
     PROJECT_NAME: str = "Apartment Management API"

@@ -5,7 +5,8 @@ from typing import Optional
 
 from fastapi import HTTPException
 
-from app.v1.features.auth.models import User, UserRole
+from app.v1.features.auth.models import User
+from app.core.models import UserRole
 from app.v1.features.households.repository import HouseholdsRepository
 from app.v1.features.households.models import (
     HouseholdCreate, 
@@ -18,6 +19,9 @@ from app.core.models import Message
 
 class HouseholdsService:
     def __init__(self, repository: HouseholdsRepository):
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info("🏠 HouseholdsService initialized")
         self.repository = repository
 
     def get_households(
@@ -152,22 +156,39 @@ class HouseholdsService:
 
     def get_my_household_profile(self, current_user: User) -> dict:
         """Get current user's household profile"""
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"🔍 Getting household profile for user: {current_user.username} (ID: {current_user.user_id})")
+        logger.info(f"📊 User role: {current_user.role}")
+        logger.info(f"📊 UserRole.RESIDENT: {UserRole.RESIDENT}")
+        logger.info(f"📊 Role comparison: {current_user.role == UserRole.RESIDENT}")
+        logger.info(f"📊 Role type: {type(current_user.role)}")
+        logger.info(f"📊 UserRole.RESIDENT type: {type(UserRole.RESIDENT)}")
+        logger.info(f"🏠 User household_id: {current_user.household_id}")
+        logger.info(f"🏢 User building_id: {current_user.building_id}")
+        
         if current_user.role != UserRole.RESIDENT:
+            logger.warning(f"❌ Access denied: User {current_user.username} has role {current_user.role}, expected RESIDENT")
             raise HTTPException(
                 status_code=403,
                 detail="Chỉ cư dân mới có thể truy cập thông tin hộ gia đình",
             )
 
         if not current_user.household_id:
+            logger.warning(f"❌ No household_id: User {current_user.username} has no household_id")
             raise HTTPException(
                 status_code=404,
                 detail="No household associated with this user",
             )
 
+        logger.info(f"🔍 Fetching household with ID: {current_user.household_id}")
         household = self.repository.get_household(household_id=current_user.household_id)
         if not household:
+            logger.error(f"❌ Household not found: No household with ID {current_user.household_id}")
             raise HTTPException(status_code=404, detail="Không tìm thấy hộ gia đình")
 
+        logger.info(f"✅ Found household: {household.code} (Building: {household.building_id})")
         return self._convert_to_public(household)
 
     def _convert_to_public(self, household) -> HouseholdPublic:

@@ -96,7 +96,7 @@ The following endpoints **do NOT require** any changes:
 - `DELETE /api/v1/users/me`
 
 ### **Household**
-- `GET /api/v1/households/me/profile`
+- `GET /api/v1/households/profile` ✓ (changed from /me/profile due to route conflict)
 
 ### **Feedback History**
 - `GET /api/v1/feedbacks/me/history`

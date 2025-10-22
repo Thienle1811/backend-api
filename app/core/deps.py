@@ -24,7 +24,8 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.v1.features.auth.models import TokenPayload, UserRole, User
+from app.v1.features.auth.models import TokenPayload, User
+from app.core.models import UserRole
 
 # OAuth2 password bearer configuration
 reusable_oauth2 = OAuth2PasswordBearer(
@@ -81,22 +82,33 @@ def get_current_user(session: SessionDep, token: TokenDep) -> User:
         def get_profile(current_user: CurrentUser):
             return {"username": current_user.username}
     """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"🔐 Authenticating user with token: {token[:20]}...")
+    
     try:
         # Decode and validate JWT token
         payload = jwt.decode(
             token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
         )
         token_data = TokenPayload(**payload)
-    except (InvalidTokenError, ValidationError):
+        logger.info(f"✅ Token decoded successfully for user_id: {token_data.sub}")
+    except (InvalidTokenError, ValidationError) as e:
+        logger.error(f"❌ Token validation failed: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Không thể xác thực thông tin đăng nhập",
         )
     
     # Get user from database
+    logger.info(f"🔍 Looking up user with ID: {token_data.sub}")
     user = session.get(User, token_data.sub)
     if not user:
+        logger.error(f"❌ User not found in database: {token_data.sub}")
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng")
+    
+    logger.info(f"✅ User authenticated: {user.username} (Role: {user.role}, Building: {user.building_id}, Household: {user.household_id})")
     return user
 
 

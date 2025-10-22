@@ -1,11 +1,12 @@
 """
 Notices Service - Business Logic Layer
 """
-from typing import Optional, Dict, Any
+from typing import Dict, Any
 
 from fastapi import HTTPException
 
-from app.v1.features.auth.models import User, UserRole
+from app.v1.features.auth.models import User
+from app.core.models import UserRole
 from app.v1.features.notices.repository import NoticesRepository
 from app.v1.features.notices.models import (
     NoticeCreate,
@@ -128,13 +129,24 @@ class NoticesService:
 
     def get_notices_resident(self, building_id: int, current_user: User, skip: int = 0, limit: int = 100) -> NoticesPublic:
         """Get notices for current user's household in a specific building"""
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"🔍 Getting notices for user: {current_user.username} (ID: {current_user.user_id})")
+        logger.info(f"📊 User role: {current_user.role}")
+        logger.info(f"🏠 User household_id: {current_user.household_id}")
+        logger.info(f"🏢 User building_id: {current_user.building_id}")
+        logger.info(f"🏢 Requested building_id: {building_id}")
+        
         if current_user.role != UserRole.RESIDENT:
+            logger.warning(f"❌ Access denied: User {current_user.username} has role {current_user.role}, expected RESIDENT")
             raise HTTPException(
                 status_code=403,
                 detail="Chỉ cư dân mới có thể truy cập thông báo",
             )
 
         if not current_user.household_id:
+            logger.warning(f"❌ No household_id: User {current_user.username} has no household_id")
             raise HTTPException(
                 status_code=404,
                 detail="Không có hộ gia đình nào được liên kết với người dùng này",
@@ -142,14 +154,20 @@ class NoticesService:
 
         # Validate building_id matches user's building
         if current_user.building_id != building_id:
+            logger.warning(f"❌ Building access denied: User {current_user.username} (building_id: {current_user.building_id}) tried to access building {building_id}")
             raise HTTPException(
                 status_code=403,
                 detail="Không có quyền truy cập thông báo của tòa nhà này",
             )
+        
+        logger.info(f"✅ Building access granted for user: {current_user.username}")
+        logger.info(f"🔍 Fetching notices for household_id: {current_user.household_id}")
 
         notices, count = self.repository.get_notices_for_household(
             household_id=current_user.household_id, skip=skip, limit=limit
         )
+        
+        logger.info(f"✅ Found {count} notices for household {current_user.household_id}")
         return NoticesPublic(data=notices, count=count)
 
     def get_notice_resident(self, building_id: int, notice_id: int, current_user: User) -> dict:

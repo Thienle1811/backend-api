@@ -6,7 +6,8 @@ from typing import Optional, Dict, Any
 
 from fastapi import HTTPException
 
-from app.v1.features.auth.models import User, UserRole
+from app.v1.features.auth.models import User
+from app.core.models import UserRole
 from app.v1.features.feedbacks.repository import FeedbacksRepository
 from app.v1.features.feedbacks.models import (
     FeedbackCreate,
@@ -44,13 +45,25 @@ class FeedbacksService:
 
     def create_feedback(self, building_id: int, feedback_in: FeedbackCreate, current_user: User) -> dict:
         """Create new feedback for a specific building"""
+        import logging
+        logger = logging.getLogger(__name__)
+        
+        logger.info(f"🔍 Creating feedback for user: {current_user.username} (ID: {current_user.user_id})")
+        logger.info(f"📊 User role: {current_user.role}")
+        logger.info(f"🏠 User household_id: {current_user.household_id}")
+        logger.info(f"🏢 User building_id: {current_user.building_id}")
+        logger.info(f"🏢 Requested building_id: {building_id}")
+        logger.info(f"📝 Feedback household_id: {feedback_in.household_id}")
+        
         if current_user.role != UserRole.RESIDENT:
+            logger.warning(f"❌ Access denied: User {current_user.username} has role {current_user.role}, expected RESIDENT")
             raise HTTPException(
                 status_code=403,
                 detail="Chỉ cư dân mới có thể tạo phản hồi",
             )
 
         if not current_user.household_id:
+            logger.warning(f"❌ No household_id: User {current_user.username} has no household_id")
             raise HTTPException(
                 status_code=400,
                 detail="Không có hộ gia đình nào được liên kết với người dùng này",
@@ -58,10 +71,13 @@ class FeedbacksService:
 
         # Validate building_id matches user's building
         if current_user.building_id != building_id:
+            logger.warning(f"❌ Building access denied: User {current_user.username} (building_id: {current_user.building_id}) tried to create feedback for building {building_id}")
             raise HTTPException(
                 status_code=403,
                 detail="Không có quyền tạo phản hồi cho tòa nhà này",
             )
+        
+        logger.info(f"✅ Building access granted for user: {current_user.username}")
 
         # Verify the feedback is for the user's household
         if feedback_in.household_id != current_user.household_id:

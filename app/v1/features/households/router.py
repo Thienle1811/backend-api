@@ -18,6 +18,18 @@ from app.v1.features.households.service import HouseholdsService
 
 router = APIRouter(prefix="/households", tags=["households"])
 
+# Add logging to see if router is being called
+import logging
+logger = logging.getLogger(__name__)
+logger.info("🏠 Households router initialized")
+
+
+@router.get("/test")
+def test_endpoint():
+    """Test endpoint to verify router is working"""
+    logger.info("🧪 Test endpoint called")
+    return {"message": "Households router is working"}
+
 
 @router.get("/", response_model=HouseholdsPublic)
 def read_households(
@@ -113,7 +125,30 @@ def search_household_by_code(
     return households_service.search_household_by_code(code=code)
 
 
-@router.get("/me/profile", response_model=HouseholdPublic)
+@router.get("/test-profile")
+def test_profile_endpoint(
+    current_user: CurrentUser,
+) -> Any:
+    """
+    Test profile endpoint with different path
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"🧪 Test profile endpoint reached for user {current_user.username}")
+    logger.info(f"📊 User details - ID: {current_user.user_id}, Role: {current_user.role}, Building: {current_user.building_id}, Household: {current_user.household_id}")
+    
+    return {
+        "message": "Test profile endpoint reached",
+        "user_id": current_user.user_id,
+        "username": current_user.username,
+        "role": str(current_user.role),
+        "building_id": current_user.building_id,
+        "household_id": current_user.household_id
+    }
+
+
+@router.get("/profile", response_model=HouseholdPublic)
 def read_my_household_profile(
     current_user: CurrentUser,
     households_service: HouseholdsService = Depends(get_households_service),
@@ -122,4 +157,16 @@ def read_my_household_profile(
     Get current user's household profile.
     Resident only.
     """
-    return households_service.get_my_household_profile(current_user=current_user)
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    logger.info(f"🏠 Household router: Getting profile for user {current_user.username}")
+    logger.info(f"📊 User details - ID: {current_user.user_id}, Role: {current_user.role}, Building: {current_user.building_id}, Household: {current_user.household_id}")
+    
+    try:
+        result = households_service.get_my_household_profile(current_user=current_user)
+        logger.info(f"✅ Household profile retrieved successfully for user {current_user.username}")
+        return result
+    except Exception as e:
+        logger.error(f"❌ Error in household router for user {current_user.username}: {str(e)}")
+        raise

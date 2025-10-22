@@ -6,10 +6,13 @@ This document outlines the **mobile-specific API endpoints** for the Apartment M
 
 **Focus**: Resident-only functionality for mobile apps (no admin features, no floor plans, no building management)
 
+**Key Concept**: All resident operations are **building-scoped** - residents can only access data from their own building, ensuring proper data isolation and security.
+
 ## 🎯 **Target Users**
 
 - **Primary**: Mobile app users (Residents)
 - **Scope**: Resident-only features (authentication, profile, household info, notices, feedback)
+- **Building Context**: Each resident belongs to a specific building and can only access building-specific data
 
 ## 🔗 **Base URLs**
 
@@ -35,6 +38,8 @@ Authorization: Bearer <your_jwt_token>
 - Tokens expire after 8 days
 - No refresh mechanism (re-login required)
 - Store tokens securely in mobile app
+
+**Important**: After login, always fetch the user profile to get their `building_id` - this is required for most API calls.
 
 ---
 
@@ -127,7 +132,7 @@ Authorization: Bearer <your_jwt_token>
 
 ## 🏠 **Household Information**
 
-### `GET /households/me/profile`
+### `GET /households/profile`
 **Get household profile**
 - **Description**: Retrieve current user's household information
 - **Access**: Authenticated (Resident only)
@@ -427,7 +432,7 @@ console.log('Available categories:', categories);
 
 ### **Get Household Profile**
 ```javascript
-const householdResponse = await fetch('/api/v1/households/me/profile', {
+const householdResponse = await fetch('/api/v1/households/profile', {
   headers: {
     'Authorization': `Bearer ${token}`
   }
@@ -521,7 +526,7 @@ console.log('Household info:', household);
 | **Token Validation** | `/auth/login/test-token` | Validate stored token |
 | **Profile** | `/users/me` | Get/update user profile |
 | **Password Change** | `/users/me/password` | Change password |
-| **Household** | `/households/me/profile` | Get household info |
+| **Household** | `/households/profile` | Get household info |
 | **Notices** | `/buildings/{building_id}/notices/` | Get household notices |
 | **Mark Read** | `/buildings/{building_id}/notices/{id}/mark-read` | Mark notice as read |
 | **Feedback** | `/buildings/{building_id}/feedbacks/` | Submit feedback |
@@ -542,8 +547,103 @@ console.log('Household info:', household);
 
 ### **Sample Data**
 - **Building**: "Khu Dân Cư Hồng Loan 5C" (ID: 1)
-- **Feedback Categories**: Bảo trì, An ninh, Vệ sinh, Khác (global across all buildings)
-- **Feedback Statuses**: Đã gửi, Đang xử lý, Đã hoàn thành, Đã hủy (global across all buildings)
+- **Feedback Categories**: Global across all buildings (see detailed list below)
+- **Feedback Statuses**: Global across all buildings (see detailed list below)
+
+---
+
+## 📋 **Pre-loaded Feedback Data**
+
+### **Feedback Categories** (Global)
+The following feedback categories are automatically created when the system initializes:
+
+| Category ID | Category Name | Description |
+|-------------|---------------|-------------|
+| 1 | `Bảo trì - Sửa chữa` | Maintenance and repair issues |
+| 2 | `An ninh` | Security-related concerns |
+| 3 | `Vệ sinh` | Cleaning and hygiene issues |
+| 4 | `Điện nước` | Electrical and water problems |
+| 5 | `Internet - WiFi` | Internet and WiFi connectivity |
+| 6 | `Thang máy` | Elevator issues |
+| 7 | `Bãi đỗ xe` | Parking lot problems |
+| 8 | `Tiếng ồn` | Noise complaints |
+| 9 | `Khác` | Other miscellaneous issues |
+
+**API Response Example:**
+```json
+[
+  {"category_id": 1, "name": "Bảo trì - Sửa chữa"},
+  {"category_id": 2, "name": "An ninh"},
+  {"category_id": 3, "name": "Vệ sinh"},
+  {"category_id": 4, "name": "Điện nước"},
+  {"category_id": 5, "name": "Internet - WiFi"},
+  {"category_id": 6, "name": "Thang máy"},
+  {"category_id": 7, "name": "Bãi đỗ xe"},
+  {"category_id": 8, "name": "Tiếng ồn"},
+  {"category_id": 9, "name": "Khác"}
+]
+```
+
+### **Feedback Statuses** (Global)
+The following feedback statuses are automatically created when the system initializes:
+
+| Status ID | Status Name | Description |
+|-----------|-------------|-------------|
+| 1 | `Đã tiếp nhận` | Feedback has been received |
+| 2 | `Đang xử lý` | Feedback is being processed |
+| 3 | `Đã hoàn thành` | Feedback has been completed |
+| 4 | `Đã đóng` | Feedback has been closed |
+
+**API Response Example:**
+```json
+[
+  {"status_id": 1, "name": "Đã tiếp nhận"},
+  {"status_id": 2, "name": "Đang xử lý"},
+  {"status_id": 3, "name": "Đã hoàn thành"},
+  {"status_id": 4, "name": "Đã đóng"}
+]
+```
+
+### **Mobile App Integration Notes**
+
+**For Categories:**
+- Use these exact category names in your mobile app UI
+- Categories are global - same across all buildings
+- Cache these categories for offline feedback creation
+- Display category names in Vietnamese as shown above
+
+**For Statuses:**
+- Use these exact status names in your mobile app UI
+- Statuses are global - same across all buildings
+- Show status badges with appropriate colors:
+  - `Đã tiếp nhận` - Blue (received)
+  - `Đang xử lý` - Orange (in progress)
+  - `Đã hoàn thành` - Green (completed)
+  - `Đã đóng` - Gray (closed)
+
+**Sample Mobile UI Implementation:**
+```javascript
+// Category dropdown options
+const categoryOptions = [
+  { id: 1, name: "Bảo trì - Sửa chữa" },
+  { id: 2, name: "An ninh" },
+  { id: 3, name: "Vệ sinh" },
+  { id: 4, name: "Điện nước" },
+  { id: 5, name: "Internet - WiFi" },
+  { id: 6, name: "Thang máy" },
+  { id: 7, name: "Bãi đỗ xe" },
+  { id: 8, name: "Tiếng ồn" },
+  { id: 9, name: "Khác" }
+];
+
+// Status badge colors
+const statusColors = {
+  "Đã tiếp nhận": "#007bff", // Blue
+  "Đang xử lý": "#fd7e14",   // Orange
+  "Đã hoàn thành": "#28a745", // Green
+  "Đã đóng": "#6c757d"       // Gray
+};
+```
 
 ---
 
@@ -564,7 +664,7 @@ The following endpoints have been updated to include `building_id` in the path:
 - `GET /users/me` ✓
 - `PATCH /users/me` ✓
 - `PATCH /users/me/password` ✓
-- `GET /households/me/profile` ✓
+- `GET /households/profile` ✓ (changed from /me/profile due to route conflict)
 - `GET /feedbacks/me/history` ✓
 - `GET /feedbacks/categories` ✓ (global)
 - `GET /feedbacks/statuses` ✓ (global)
